@@ -1,0 +1,36 @@
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { required } from "./required.mjs";
+import { sdk } from "./packages.mjs";
+
+// Required jobs use only seeded or scripted consumers. No inherited provider
+// settings, model paths or live switches, even on a provisioned workstation.
+const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
+  !/^(OPENAI|ANTHROPIC|GOOGLE|GEMINI|OLLAMA|LOCUS|LANGCHAIN|LANGSMITH|AZURE|HF|HUGGINGFACE)_/i.test(key)));
+// Qualification never writes new visual baselines.
+delete env.UPDATE_STORIES;
+env.STORYBOOK_HOST_CHECK = "1";
+const report = {
+  version: sdk.version, commit: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
+  node: process.version, target: process.platform + "-" + process.arch,
+  steps: required.map(command => ({ command, status: "skipped" })),
+};
+mkdirSync("target", { recursive: true });
+for (const step of report.steps) {
+  const start = performance.now();
+  step.status = "failed";
+  try {
+    execFileSync("pnpm", step.command.split(" "), { env, stdio: "inherit", shell: process.platform === "win32" });
+    if (step.command === "build") {
+      execFileSync(process.execPath, ["scripts/release/pack.mjs"], { env, stdio: "inherit" });
+      execFileSync(process.execPath, ["packages/cli/dist/index.js", "--version"], { env, stdio: "inherit" });
+    }
+    if (step.command === "test:consumer") {
+      report.artifacts = JSON.parse(readFileSync("target/consumer-report.json")).artifacts;
+    }
+    step.status = "passed";
+  } finally {
+    step.ms = Math.round(performance.now() - start);
+    writeFileSync("target/qualification.json", JSON.stringify(report, null, 2) + "\n");
+  }
+}

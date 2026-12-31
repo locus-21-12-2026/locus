@@ -1,0 +1,37 @@
+{
+  "commit": "8af12ec2cf3fc1ba00b23a465a033a9a7d077a91",
+  "settings": {
+    "profile": "release",
+    "records": 5000,
+    "rounds": 128,
+    "reopens": 60,
+    "timeoutMs": 300000,
+    "seed": 66001,
+    "workers": 4,
+    "target": "linux-x64",
+    "node": "v24.24.0",
+    "cpu": "VirtualApple @ 2.50GHz",
+    "cores": 8,
+    "memory": 4196741120,
+    "workload": 1,
+    "orbHostCpu": "Apple M1"
+  },
+  "passed": true,
+  "runs": 5,
+  "metrics": {
+    "nativeBytes": 7189736,
+    "emptyBytes": 189336,
+    "diskBytes": 10666944,
+    "walBytes": 4532032,
+    "coldMs": 629.163161,
+    "p50": 165.32000499999958,
+    "p95": 385.8958989999992,
+    "p99": 410.7847419999998,
+    "delayP99": 11.051007,
+    "peakRss": 205991936,
+    "idleGrowth": 266240,
+    "lockMs": 107.32452199999534,
+    "descriptors": 30,
+    "opsPerSecond": 22.717385008137086
+  }
+}

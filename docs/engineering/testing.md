@@ -1,0 +1,45 @@
+# Testing Locus
+
+Run commands from the repository root. The required suites use synthetic data, real storage and scripted responses. They work without model weights, provider credentials, inference servers or a playground checkout.
+
+## Pick a command
+
+Install the [local toolchain](repo-and-build.md#local-toolchain-prerequisites) and Chrome, then run `pnpm install --frozen-lockfile` and `cargo fetch --locked`. For a fresh checkout, start with `pnpm test:all`. It builds the native addon and TypeScript packages before exercising them.
+
+| Goal | Command | What to expect |
+| --- | --- | --- |
+| Check documentation | `pnpm check:docs` | Relative links and document filenames |
+| Check script logic | `pnpm test:scripts` | Node tests for build checks, fixtures and release safeguards |
+| Check feature mappings | `pnpm check:coverage` | Public surfaces mapped to specs and test files. This does not measure executed code. |
+| Run the short suite | `pnpm build && pnpm test` | Script, Rust and SDK tests. Rebuild after source changes. |
+| Check a packaged agent | `pnpm test:agents`, `pnpm test:langchain` or `pnpm test:openai-agents` | Freshly packed SDK, deterministic tools and checkpoint recovery |
+| Run host qualification | `pnpm test:all` | [Required stages](../../scripts/release/required.mjs), including Chrome, acceptance, stress and packaged consumers |
+| Verify Linux locally on Apple Silicon | `pnpm test:linux` | [OrbStack](repo-and-build.md#local-linux-checks-with-orbstack) tests the committed SHA on emulated x64. Run one at a time and verify container cleanup. |
+| Check Studio screenshots and accessibility | `pnpm --filter @locus/studio test:stories` | Required [Storybook checks](local-studio-and-cli.md#local-component-tests). Review visual differences before updating baselines. |
+
+## Where to add a regression
+
+| Behavior | Test location | Focused command |
+| --- | --- | --- |
+| Engine internals or public Rust APIs | Inline Rust tests or [core integration tests](../../crates/locus-core/tests) | `pnpm test:rust` |
+| SDK and native binding behavior | [SDK tests](../../packages/sdk/test) | `pnpm test:sdk` |
+| CLI commands, HTTP and access controls | [CLI tests](../../packages/cli/test) | `pnpm --filter @locus/cli test` |
+| Studio state and interactions | [Unit tests](../../packages/studio/test) and [browser tests](../../packages/studio/browser) | `pnpm test:studio` and `pnpm --filter @locus/studio test:browser` |
+| SDK, CLI and Studio acceptance | [Acceptance tests](../../tests/acceptance) | `pnpm test:acceptance` |
+| Installed package compatibility | [Consumer probes](../../tests/consumer) | `pnpm pack:release && pnpm test:consumer` |
+| Tool authorization and durable agent state | [Shared scenarios](../../tests/agents) and [adapter examples](../../examples) | [Scripted agent replay](repo-and-build.md#scripted-agent-replay) |
+| Crash recovery or resource limits | [Stress workloads](../../scripts/stress) | `pnpm test:stress pr` |
+
+Build first for focused SDK, CLI, Studio, browser, acceptance and stress runs. The original `node scripts/verify-v0.1.mjs` entry point still runs the v0.1 acceptance scenarios.
+
+The [release runner](../../scripts/release/consumer.mjs) installs the packed SDK in temporary projects. Register new standalone probes and imported fixtures in [the staging helper](../../scripts/release/stage.mjs) and invoke each probe from the runner. Keep TypeScript tooling and the declaration baseline in the checkout. The optional live OpenAI worker is staged only on explicit request.
+
+Use `*.test.mjs` directly in the directory selected by the relevant Node command. A single-level glob misses nested files. Keep helper modules and synthetic fixtures beside their suite. Share a scenario when several adapters must satisfy the same contract.
+
+Use disposable vaults and verify durable IDs and effects after reopening. Include a failure case that would catch the original defect. When a public surface changes, update its [coverage mapping](../../scripts/release/coverage.json) with the owner, spec and executable checks.
+
+## Interpreting results
+
+[PR checks](repo-and-build.md#continuous-integration) run the host suite on GitHub-hosted macOS, Linux and Windows.
+
+Inspect `target/qualification.json` for host stages and `target/consumer-report.json` for packaged checks. Match the commit and runtime before reporting results. Record skipped or blocked checks separately. Live model experiments require explicit opt-in and stay outside the release gate.

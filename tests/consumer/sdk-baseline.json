@@ -1,0 +1,15 @@
+{
+  "commit": "22fbdee",
+  "version": "0.1.0",
+  "declarations": {
+    "types.d.ts": "b1391a7bcfc027c0db38bf9d3b14384e3fe272c05872b07964bdd202784d8177",
+    "client.d.ts": "ed945ddbf325d6a72c64ef5e33a9b1570d5d37263232933c7a60f61b081bc5c1",
+    "embedders/http.d.ts": "55e3f7e9774f26632f0bec9b3d1947228d351b953120638c58cd40cbedc8584f",
+    "embedders/gemini.d.ts": "d6505501136dac4abbbf6b3aff74f575e631fba8a17144b28dd240c5ac66f756",
+    "embedders/ollama.d.ts": "c531145bf8b5ebc1e15ca4eb130609e412da553ed31d9222ba74e80b1e31ab1b",
+    "embedders/openai.d.ts": "2b5014021d73998e21c895389cc57c16c2220b29c6606c5db7c6414257bbefe0",
+    "embedders/index.d.ts": "aa73292d3c8c2ab75980f07b8bce2f47ceeaf2ef9b9fa28a0d28b1338e2c68ae",
+    "errors.d.ts": "dd1b7fe1b49b7dfb90aa14a42ec26c85624065f88215cc31a39ab4917ae94ebd",
+    "index.d.ts": "4d10d4aef81a27b0e6ed7d8280b4a0b51e710ab16973be96ef2384d757cd1906"
+  }
+}

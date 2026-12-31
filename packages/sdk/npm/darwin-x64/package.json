@@ -1,0 +1,14 @@
+{
+  "name": "@locus/core-darwin-x64",
+  "version": "0.1.0",
+  "main": "locus-napi.darwin-x64.node",
+  "files": [
+    "locus-napi.darwin-x64.node"
+  ],
+  "os": [
+    "darwin"
+  ],
+  "cpu": [
+    "x64"
+  ]
+}

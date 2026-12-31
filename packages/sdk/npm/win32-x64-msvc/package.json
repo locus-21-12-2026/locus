@@ -1,0 +1,14 @@
+{
+  "name": "@locus/core-win32-x64-msvc",
+  "version": "0.1.0",
+  "main": "locus-napi.win32-x64-msvc.node",
+  "files": [
+    "locus-napi.win32-x64-msvc.node"
+  ],
+  "os": [
+    "win32"
+  ],
+  "cpu": [
+    "x64"
+  ]
+}

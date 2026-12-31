@@ -1,0 +1,36 @@
+{
+  "commit": "8af12ec2cf3fc1ba00b23a465a033a9a7d077a91",
+  "settings": {
+    "profile": "release",
+    "records": 5000,
+    "rounds": 128,
+    "reopens": 60,
+    "timeoutMs": 300000,
+    "seed": 66001,
+    "workers": 4,
+    "target": "darwin-arm64",
+    "node": "v24.24.0",
+    "cpu": "Apple M1",
+    "cores": 8,
+    "memory": 8589934592,
+    "workload": 1
+  },
+  "passed": true,
+  "runs": 5,
+  "metrics": {
+    "nativeBytes": 5144224,
+    "emptyBytes": 189336,
+    "diskBytes": 10666944,
+    "walBytes": 4532032,
+    "coldMs": 62.60275,
+    "p50": 87.95895900000005,
+    "p95": 231.44066699999985,
+    "p99": 248.93674999999894,
+    "delayP99": 12.541951,
+    "peakRss": 145719296,
+    "idleGrowth": 32768,
+    "lockMs": 151.2174159999995,
+    "descriptors": 21,
+    "opsPerSecond": 39.384877381908545
+  }
+}

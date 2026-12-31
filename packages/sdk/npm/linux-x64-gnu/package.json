@@ -1,0 +1,17 @@
+{
+  "name": "@locus/core-linux-x64-gnu",
+  "version": "0.1.0",
+  "main": "locus-napi.linux-x64-gnu.node",
+  "files": [
+    "locus-napi.linux-x64-gnu.node"
+  ],
+  "os": [
+    "linux"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "libc": [
+    "glibc"
+  ]
+}

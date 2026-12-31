@@ -1,0 +1,40 @@
+name: Build and test the selected platform
+description: Full host suite for pull requests and main
+inputs:
+  os:
+    description: Expected platform and artifact label
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
+      with:
+        version: 10.28.1
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 24
+        cache: pnpm
+    - name: Verify native platform
+      shell: bash
+      env:
+        EXPECTED: ${{ inputs.os }}
+      run: |
+        node -e '
+          const expected = {
+            "windows-latest": "win32-x64", "macos-latest": "darwin-arm64",
+            "macos-15-intel": "darwin-x64", "ubuntu-latest": "linux-x64"
+          };
+          require("node:assert/strict").equal(process.platform + "-" + process.arch, expected[process.env.EXPECTED]);
+        '
+    - shell: bash
+      run: rustup default stable
+    - name: Check minimum Rust version
+      if: runner.os == 'Linux'
+      shell: bash
+      run: bash scripts/check-msrv.sh
+    - shell: bash
+      run: pnpm install --frozen-lockfile
+    - name: Run full host suite
+      shell: bash
+      run: pnpm test:all
+    - uses: ./.github/actions/package-runtimes

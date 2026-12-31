@@ -1,0 +1,13 @@
+{
+  "name": "@locus/example-quickstart-node",
+  "license": "Apache-2.0",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "start": "node index.mjs"
+  },
+  "dependencies": {
+    "@locus/sdk": "workspace:*"
+  }
+}

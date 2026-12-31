@@ -1,0 +1,11 @@
+{
+  "name": "@locus/openai-agents-consumer",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@openai/agents": "0.8.1",
+    "openai": "6.49.0",
+    "zod": "4.3.6"
+  }
+}

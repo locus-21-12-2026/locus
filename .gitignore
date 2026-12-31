@@ -1,0 +1,31 @@
+# Rust build outputs
+/target/
+crates/*/locus-napi*.node
+*.dylib
+*.so
+*.dll
+
+# Node / pnpm
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local vaults & temp data
+.locus/
+*.db
+*.db-wal
+*.db-shm
+*.lblob
+.tmp/
+
+# OS / editor noise
+.DS_Store
+*.log
+
+# Local secrets and signing material
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.mobileprovision

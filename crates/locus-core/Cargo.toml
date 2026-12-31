@@ -1,0 +1,30 @@
+[package]
+license.workspace = true
+name = "locus-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+rusqlite = { version = "0.32", features = ["bundled-sqlcipher-vendored-openssl"] }
+sqlite-vec = "0.1"
+chacha20poly1305 = "0.10"
+blake3 = "1.5"
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rand = "0.8"
+zstd = { version = "0.13", optional = true, default-features = false }
+
+[features]
+default = ["zstd"]
+zstd = ["dep:zstd"]
+
+[dev-dependencies]
+# Interrupt a migration deterministically in the SQLite VM.
+rusqlite = { version = "0.32", features = ["hooks"] }
+tempfile = "3"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = "~3.6"
+security-framework-sys = "2"

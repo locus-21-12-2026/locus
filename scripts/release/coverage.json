@@ -1,0 +1,351 @@
+{
+  "version": 1,
+  "groups": [
+    {
+      "owner": "SDK / Core",
+      "spec": "docs/engineering/memory-and-search.md",
+      "tests": [
+        "tests/consumer/adapters.mjs",
+        "tests/consumer/consumer.mts",
+        "tests/consumer/compatibility.mjs"
+      ],
+      "features": [
+        [
+          "sdk",
+          "Embedder",
+          "createGeminiEmbedder",
+          "createOllamaEmbedder",
+          "createOpenAIEmbedder"
+        ]
+      ]
+    },
+    {
+      "owner": "SDK / Core",
+      "spec": "docs/engineering/memory-and-search.md",
+      "tests": [
+        "tests/consumer/memory.mjs",
+        "tests/consumer/consumer.mts",
+        "tests/consumer/compatibility.mjs"
+      ],
+      "features": [
+        [
+          "sdk",
+          "ChunkOptions",
+          "MemoryListOptions",
+          "MemoryPutItem",
+          "MemoryPutOptions",
+          "MemoryRecord",
+          "MemorySearchFilter",
+          "MemorySearchHit",
+          "MemorySearchOptions",
+          "MemoryUpdatePatch",
+          "QuantizationMode",
+          "RrfOptions",
+          "VecHit"
+        ],
+        [
+          "methods",
+          "LocusClient.memory.delete",
+          "LocusClient.memory.get",
+          "LocusClient.memory.list",
+          "LocusClient.memory.put",
+          "LocusClient.memory.putMany",
+          "LocusClient.memory.search",
+          "LocusClient.memory.update",
+          "ReadOnlyLocusClient.memory.get",
+          "ReadOnlyLocusClient.memory.list",
+          "ReadOnlyLocusClient.memory.search"
+        ],
+        [
+          "native",
+          "NativeReadOnlyVault.memory_get",
+          "NativeReadOnlyVault.memory_list",
+          "NativeReadOnlyVault.memory_search",
+          "NativeVault.memory_delete",
+          "NativeVault.memory_get",
+          "NativeVault.memory_list",
+          "NativeVault.memory_put",
+          "NativeVault.memory_put_many",
+          "NativeVault.memory_search",
+          "NativeVault.memory_update",
+          "chunk_text"
+        ]
+      ]
+    },
+    {
+      "owner": "SDK / Core",
+      "spec": "docs/engineering/blob-store.md",
+      "tests": [
+        "tests/consumer/blobs.mjs",
+        "tests/consumer/consumer.mts",
+        "tests/consumer/compatibility.mjs"
+      ],
+      "features": [
+        [
+          "sdk",
+          "BlobListOptions",
+          "BlobPutOptions",
+          "BlobStat"
+        ],
+        [
+          "methods",
+          "LocusClient.blobs.delete",
+          "LocusClient.blobs.get",
+          "LocusClient.blobs.list",
+          "LocusClient.blobs.put",
+          "LocusClient.blobs.stat",
+          "ReadOnlyLocusClient.blobs.get",
+          "ReadOnlyLocusClient.blobs.list",
+          "ReadOnlyLocusClient.blobs.stat"
+        ],
+        [
+          "native",
+          "NativeReadOnlyVault.blob_get",
+          "NativeReadOnlyVault.blob_list",
+          "NativeReadOnlyVault.blob_stat",
+          "NativeVault.blob_delete",
+          "NativeVault.blob_gc",
+          "NativeVault.blob_get",
+          "NativeVault.blob_list",
+          "NativeVault.blob_put",
+          "NativeVault.blob_stat"
+        ]
+      ]
+    },
+    {
+      "owner": "SDK / Core",
+      "spec": "docs/engineering/sdk-api-contract.md",
+      "tests": [
+        "tests/consumer/sessions.mjs",
+        "tests/consumer/consumer.mts",
+        "tests/consumer/compatibility.mjs"
+      ],
+      "features": [
+        [
+          "sdk",
+          "Checkpoint",
+          "CheckpointForkOptions",
+          "CheckpointLoadOptions",
+          "CheckpointSaveInput",
+          "ForkResult",
+          "Session",
+          "SessionCreateOptions",
+          "SessionListOptions"
+        ],
+        [
+          "methods",
+          "LocusClient.checkpoints.fork",
+          "LocusClient.checkpoints.list",
+          "LocusClient.checkpoints.load",
+          "LocusClient.checkpoints.save",
+          "LocusClient.sessions.create",
+          "LocusClient.sessions.get",
+          "LocusClient.sessions.list",
+          "ReadOnlyLocusClient.checkpoints.list",
+          "ReadOnlyLocusClient.checkpoints.load",
+          "ReadOnlyLocusClient.sessions.get",
+          "ReadOnlyLocusClient.sessions.list"
+        ],
+        [
+          "native",
+          "NativeReadOnlyVault.checkpoint_list",
+          "NativeReadOnlyVault.checkpoint_load",
+          "NativeReadOnlyVault.session_get",
+          "NativeReadOnlyVault.session_list",
+          "NativeVault.checkpoint_fork",
+          "NativeVault.checkpoint_list",
+          "NativeVault.checkpoint_load",
+          "NativeVault.checkpoint_save",
+          "NativeVault.session_create",
+          "NativeVault.session_get",
+          "NativeVault.session_list"
+        ]
+      ]
+    },
+    {
+      "owner": "SDK / Core",
+      "spec": "docs/engineering/sdk-api-contract.md",
+      "tests": [
+        "tests/consumer/sql.mjs",
+        "tests/consumer/consumer.mts",
+        "tests/consumer/compatibility.mjs"
+      ],
+      "features": [
+        [
+          "sdk",
+          "ColumnInfo",
+          "SqlExecResult",
+          "SqlParam",
+          "SqlTx",
+          "TableInfo"
+        ],
+        [
+          "methods",
+          "LocusClient.sql.exec",
+          "LocusClient.sql.query",
+          "LocusClient.sql.transaction",
+          "ReadOnlyLocusClient.sql.query",
+          "ReadOnlyLocusClient.tables"
+        ],
+        [
+          "native",
+          "NativeReadOnlyVault.sql_query",
+          "NativeReadOnlyVault.tables",
+          "NativeVault.sql_begin_tx",
+          "NativeVault.sql_commit_tx",
+          "NativeVault.sql_exec",
+          "NativeVault.sql_query",
+          "NativeVault.sql_rollback_tx",
+          "NativeVault.sql_tx_exec",
+          "NativeVault.sql_tx_query",
+          "NativeVault.tables"
+        ]
+      ]
+    },
+    {
+      "owner": "SDK / Core",
+      "spec": "docs/engineering/sdk-api-contract.md",
+      "tests": [
+        "tests/consumer/audit.mjs",
+        "tests/consumer/consumer.mts",
+        "tests/consumer/compatibility.mjs"
+      ],
+      "features": [
+        [
+          "sdk",
+          "AuditEntry",
+          "AuditListOptions",
+          "AuditTailOptions",
+          "NamespaceInfo",
+          "NamespaceStats",
+          "OverviewStats"
+        ],
+        [
+          "methods",
+          "LocusClient.audit.list",
+          "LocusClient.audit.tail",
+          "LocusClient.namespaces.delete",
+          "LocusClient.namespaces.list",
+          "LocusClient.namespaces.stats",
+          "ReadOnlyLocusClient.audit.list",
+          "ReadOnlyLocusClient.namespaces.list",
+          "ReadOnlyLocusClient.namespaces.stats",
+          "ReadOnlyLocusClient.overview"
+        ],
+        [
+          "native",
+          "NativeReadOnlyVault.audit_list",
+          "NativeReadOnlyVault.namespace_stats",
+          "NativeReadOnlyVault.namespaces_list",
+          "NativeReadOnlyVault.overview",
+          "NativeVault.audit_list",
+          "NativeVault.namespace_delete",
+          "NativeVault.namespace_stats",
+          "NativeVault.namespaces_list",
+          "NativeVault.overview"
+        ]
+      ]
+    },
+    {
+      "owner": "SDK / Core",
+      "spec": "docs/engineering/sdk-api-contract.md",
+      "tests": [
+        "tests/consumer/vault.mjs",
+        "tests/consumer/consumer.mts",
+        "tests/consumer/compatibility.mjs",
+        "tests/consumer/playground.mjs",
+        "packages/sdk/test/smoke.test.mjs"
+      ],
+      "features": [
+        [
+          "sdk",
+          "EncryptionConfig",
+          "EngineInfo",
+          "LocusClient",
+          "LocusConfig",
+          "LocusError",
+          "LocusErrorCode",
+          "ReadOnlyLocusClient",
+          "ReadOnlyLocusConfig",
+          "SmokeReport",
+          "createLocus",
+          "getEngineInfo",
+          "openReadOnlyLocus",
+          "runSmokeTest"
+        ],
+        [
+          "methods",
+          "LocusClient.close",
+          "ReadOnlyLocusClient.close"
+        ],
+        [
+          "native",
+          "NativeReadOnlyVault.close",
+          "NativeReadOnlyVault.open",
+          "NativeVault.close",
+          "NativeVault.open",
+          "engine_info",
+          "run_smoke_test"
+        ]
+      ]
+    },
+    {
+      "owner": "CLI",
+      "spec": "docs/engineering/local-studio-and-cli.md",
+      "tests": [
+        "packages/cli/test/commands.test.mjs"
+      ],
+      "features": [
+        [
+          "cli",
+          "dev",
+          "export",
+          "init",
+          "inspect"
+        ]
+      ]
+    },
+    {
+      "owner": "CLI",
+      "spec": "docs/engineering/local-studio-and-cli.md",
+      "tests": [
+        "packages/cli/test/server.test.mjs",
+        "packages/cli/test/security.test.mjs"
+      ],
+      "features": [
+        [
+          "http",
+          "GET /api/audit/stream",
+          "GET /api/blobs",
+          "GET /api/blobs/:id",
+          "GET /api/memories",
+          "GET /api/memories/:id",
+          "GET /api/overview",
+          "GET /api/sessions",
+          "GET /api/sessions/:id/checkpoints",
+          "GET /api/tables",
+          "POST /api/search",
+          "POST /api/sql"
+        ]
+      ]
+    },
+    {
+      "owner": "Studio",
+      "spec": "docs/engineering/local-studio-and-cli.md",
+      "tests": [
+        "packages/studio/browser/studio.test.mjs",
+        "packages/studio/test/overview.test.mjs"
+      ],
+      "features": [
+        [
+          "studio",
+          "blobs",
+          "overview",
+          "search",
+          "sessions",
+          "sql"
+        ]
+      ]
+    }
+  ]
+}

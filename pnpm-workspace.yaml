@@ -1,0 +1,11 @@
+packages:
+  - "packages/*"
+  - "examples/*"
+  - "packages/sdk/npm/*"
+
+linkWorkspacePackages: true
+
+minimumReleaseAge: 1440
+
+allowBuilds:
+  esbuild: false
