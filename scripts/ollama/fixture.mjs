@@ -46,6 +46,10 @@ if (command === "stop") {
     assert.ok(data.tools.some(t => t.function.name === step.tool));
     respond({ done: true, message: { tool_calls: [{ function: { name: step.tool, arguments: step.args } }] } });
   });
-  process.once("SIGTERM", () => { assert.equal(current, undefined); process.exit(0); });
+  process.once("message", message => {
+    assert.equal(message, "shutdown");
+    assert.equal(current, undefined);
+    process.exit(0);
+  });
   server.listen(Number(host.split(":")[1]), "127.0.0.1", () => console.error("Listening on " + host));
 }

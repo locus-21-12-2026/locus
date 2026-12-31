@@ -25,9 +25,12 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await browser?.close();
-  await server?.close();
-});
+  try {
+    await browser?.close();
+  } finally {
+    await server?.close();
+  }
+}, 30000);
 
 function compare(reference, actual, name, directory = failures) {
   const expected = PNG.sync.read(reference);
