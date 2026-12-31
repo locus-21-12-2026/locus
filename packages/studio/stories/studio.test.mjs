@@ -24,13 +24,15 @@ beforeAll(async () => {
   if (update) mkdirSync(baselines, { recursive: true });
 });
 
+// Playwright allows 30s for graceful shutdown before killing Chrome.
+// Leave time for that fallback and preview server cleanup.
 afterAll(async () => {
   try {
     await browser?.close();
   } finally {
     await server?.close();
   }
-}, 30000);
+}, 45000);
 
 function compare(reference, actual, name, directory = failures) {
   const expected = PNG.sync.read(reference);
