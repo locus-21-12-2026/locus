@@ -11,12 +11,13 @@ const baselines = "stories/baselines";
 const failures = "../../target/studio-diffs";
 const axe = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const update = process.env.UPDATE_STORIES === "1";
-let server, browser, origin, comparePixels;
+let server, browserServer, browser, origin, comparePixels;
 
 beforeAll(async () => {
   server = await preview({ configFile: false, build: { outDir: root }, preview: { host: "127.0.0.1", port: 0 } });
   origin = server.resolvedUrls.local[0];
-  browser = await chromium.launch({ channel: "chrome" });
+  browserServer = await chromium.launchServer({ channel: "chrome", host: "127.0.0.1" });
+  browser = await chromium.connect(browserServer.wsEndpoint());
   // The checked-in PNGs depend on macOS fonts and the exact Chrome build.
   comparePixels = process.env.STORYBOOK_HOST_CHECK !== "1" ||
     (process.platform === "darwin" && process.arch === "arm64" && browser.version() === "159.0.8154.113");
@@ -24,15 +25,15 @@ beforeAll(async () => {
   if (update) mkdirSync(baselines, { recursive: true });
 });
 
-// Playwright allows 30s for graceful shutdown before killing Chrome.
-// Leave time for that fallback and preview server cleanup.
 afterAll(async () => {
   try {
-    await browser?.close();
+    // Each story already closed its page. Reap only this suite's disposable
+    // Chrome process without waiting on a browser-protocol close handshake.
+    await browserServer?.kill();
   } finally {
     await server?.close();
   }
-}, 45000);
+});
 
 function compare(reference, actual, name, directory = failures) {
   const expected = PNG.sync.read(reference);
