@@ -17,6 +17,12 @@ beforeAll(async () => {
   server = await preview({ configFile: false, build: { outDir: root }, preview: { host: "127.0.0.1", port: 0 } });
   origin = server.resolvedUrls.local[0];
   browserServer = await chromium.launchServer({ channel: "chrome", host: "127.0.0.1" });
+  // Chrome helpers can inherit pipes on macOS. Playwright waits for the
+  // child's close event, which follows exit only once every pipe closes.
+  const chrome = browserServer.process();
+  chrome.once("exit", () => {
+    for (const pipe of chrome.stdio) pipe?.destroy();
+  });
   browser = await chromium.connect(browserServer.wsEndpoint());
   // The checked-in PNGs depend on macOS fonts and the exact Chrome build.
   comparePixels = process.env.STORYBOOK_HOST_CHECK !== "1" ||
@@ -27,13 +33,15 @@ beforeAll(async () => {
 
 afterAll(async () => {
   try {
-    // Each story already closed its page. Reap only this suite's disposable
-    // Chrome process without waiting on a browser-protocol close handshake.
-    await browserServer?.kill();
+    await browserServer?.close();
+    console.log("Storybook Chrome stopped");
   } finally {
-    await server?.close();
+    const closed = server?.close();
+    server?.httpServer.closeAllConnections();
+    await closed;
+    console.log("Storybook preview stopped");
   }
-});
+}, 45000);
 
 function compare(reference, actual, name, directory = failures) {
   const expected = PNG.sync.read(reference);
