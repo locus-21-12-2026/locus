@@ -24,7 +24,7 @@ if [[ -f target/consumer-report.json ]]; then
 fi
 # Exercise the same packed archives, even if a later producer step failed.
 if compgen -G 'target/npm/locus-sdk-*.tgz' >/dev/null; then
-  for major in 20 26; do
+  for major in 20 22 26; do
     PATH="/opt/node$major/bin:$PATH" node scripts/release/consumer.mjs --host-only || status=1
     if [[ -f target/consumer-report.json ]]; then
       mv target/consumer-report.json "target/node$major.json"

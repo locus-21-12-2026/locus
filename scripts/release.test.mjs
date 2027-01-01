@@ -147,7 +147,7 @@ test("a tool cannot grant itself a namespace or deletion permission", () => {
 });
 
 function fixtureMatrix(artifacts) {
-  return targets.flatMap(target => ["v20.1.0", "v26.0.0"].map(node => ({
+  return targets.flatMap(target => ["v20.1.0", "v22.0.0", "v26.0.0"].map(node => ({
     target, node, scope: "matrix", commit: "current", artifacts, retrieval: benchmarkReport(), agents: agentTrace(),
     keychain: target.startsWith("darwin-") ? "isolated macOS Keychain" : "unavailable backend",
     openaiVersions, openaiMode: "offline",
@@ -184,6 +184,8 @@ test("promotion requires every check on these exact archives and commit", () => 
   const artifacts = [{ name: sdk.name, version: sdk.version, integrity: "candidate" }];
   const matrix = fixtureMatrix(artifacts);
   verifyMatrix(matrix, "current", artifacts);
+  const without22 = matrix.filter(report => !report.node.startsWith("v22."));
+  assert.throws(() => verifyMatrix(without22, "current", artifacts), /Missing consumers: .*\/22/);
   const substituted = structuredClone(matrix);
   substituted[0].openaiMode = "live";
   assert.throws(() => verifyMatrix(substituted, "current", artifacts), /offline/);

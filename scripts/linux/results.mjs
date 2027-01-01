@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from "node:fs";
 
 const reports = {};
-for (const name of ["msrv", "qualification", "stress-release", "node24", "node20", "node26"]) {
+for (const name of ["msrv", "qualification", "stress-release", "node24", "node20", "node22", "node26"]) {
   const path = "target/" + name + ".json";
   if (existsSync(path)) reports[name] = JSON.parse(readFileSync(path));
 }

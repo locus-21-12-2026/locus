@@ -40,7 +40,7 @@ export function verifyProducer(report, commit, artifacts) {
 // A successful job for another commit, archive or runtime cannot qualify this release.
 export function verifyMatrix(reports, commit, artifacts) {
   assert.ok(commit, "Missing release commit");
-  const pending = new Set(targets.flatMap(target => [20, 26].map(node => target + "/" + node)));
+  const pending = new Set(targets.flatMap(target => [20, 22, 26].map(node => target + "/" + node)));
   for (const report of reports) {
     assert.equal(report.scope, "matrix");
     verifyRetrieval(report.retrieval);
