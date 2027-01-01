@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="#run-the-example">Quickstart</a> ·
+  <a href="#sdk-and-platform-support">Platforms</a> ·
   <a href="docs/engineering/sdk-api-contract.md">SDK reference</a> ·
   <a href="https://github.com/locus-21-12-2026/locus-playground">Playground</a> ·
   <a href="docs/roadmap.md">Roadmap</a>
@@ -14,13 +15,27 @@
   <a href="LICENSE"><img alt="Apache 2.0 license" src="https://img.shields.io/badge/license-Apache_2.0-14695c"></a>
 </p>
 
-**Give your agent a memory it can reopen.** Locus lets a Node.js app save what an agent learned, store the files it produced and resume work from a checkpoint after a restart.
+Give your agents persistent memory, encrypted file storage, hybrid search and durable execution state on the user’s device. After a restart, your app can load a checkpoint and pick up where it left off.
 
-Think of it as a local Supabase for AI agents. The TypeScript SDK runs a Rust engine inside your app. Your users don’t need a separate server, and you choose the model and agent framework.
+**Think Supabase for AI agents, running locally.** Locus embeds a Rust engine in your app, so users don’t need a separate server. You choose the model and agent framework.
+
+## SDK and platform support
+
+Each language binding is designed to share the same Rust engine. TypeScript is the first SDK available in this development preview.
+
+| Language or platform | Status | What you can use today |
+| --- | --- | --- |
+| Rust | Available from source | Embed [`locus-core`](crates/locus-core) directly. See the [vault lifecycle tests](crates/locus-core/tests/vault_lifecycle.rs). |
+| Node.js / TypeScript | Available from source | Build [`@locus/sdk`](packages/sdk) on macOS, Linux or Windows and run the example below. |
+| Electron | Unverified | The Node.js binding has no dedicated Electron compatibility tests. |
+| iOS / Swift | Build check only | [CI links the Rust test executable for iOS ARM64](docs/engineering/repo-and-build.md#ios-device-link-check). It does not run on a device or simulator. A Swift SDK is planned. |
+| Python | Planned | No Python SDK yet. The planned binding uses PyO3. |
+| Android / Kotlin | Planned | No Android SDK yet. The planned mobile bindings use UniFFI. |
+| Browser / WebAssembly | Exploratory | No browser build of the engine is available. |
 
 ## Run the example
 
-This **development preview** builds from source. You’ll need Node.js 24, pnpm 10.28.1, Rust 1.88+, a C compiler, make and Perl. On Windows, follow the [MSVC setup](docs/engineering/repo-and-build.md#local-toolchain-prerequisites).
+This Node.js quickstart builds the TypeScript SDK from source. You’ll need Node.js 24, pnpm 10.28.1, Rust 1.88+, a C compiler, make and Perl. On Windows, follow the [MSVC setup](docs/engineering/repo-and-build.md#local-toolchain-prerequisites).
 
 ```sh
 git clone https://github.com/locus-21-12-2026/locus.git
