@@ -134,10 +134,13 @@ If a separate local report is requested, run `pnpm test:linux --pr 123` with the
 
 ### Continuous integration
 
-[Source checks](../../.github/workflows/checks.yml) run on pull requests and pushes to main. GitHub-hosted macOS ARM64, Windows x64 and Linux x64 run the full suite and packaged consumers on Node 20 and 26. Linux also verifies the minimum Rust toolchain. The PR checks gate requires all three platforms.
+[Source checks](../../.github/workflows/checks.yml) run on pull requests and pushes to main. GitHub-hosted macOS ARM64, macOS Intel x64, Windows x64 and Linux x64 run the full suite on Node 24 and test the packaged SDK on Node 20 and 26. The Intel job uses `macos-26-intel` and verifies that Node reports `darwin-x64`. Linux also verifies the minimum Rust toolchain. The PR checks gate requires all four host jobs.
+
+On Intel macOS CI, the Studio browser suite runs with the Chromium headless shell pinned by Playwright. The system Chrome download stalled on that runner. To reproduce, run `pnpm --filter @locus/studio exec playwright-core install --only-shell chromium` after installing dependencies, then `pnpm build` and `STUDIO_HEADLESS_SHELL=true pnpm --filter @locus/studio test:browser`. Storybook continues to use system Chrome.
+
 #### iOS device link check
 
-The advisory hosted macOS job links the iOS ARM64 test executable and checks its architecture and platform. It does not execute device or simulator tests.
+The advisory hosted macOS job links the iOS ARM64 test executable and checks its architecture and platform. It does not execute device or simulator tests. A failure here does not block the PR checks gate.
 
 The probe sets `IPHONEOS_DEPLOYMENT_TARGET=16.0` so Rust and the native dependencies link against the same baseline. This setting applies only to CI and local reproduction. On a Mac with full Xcode selected, the iPhoneOS SDK, jq and stable Rust managed by rustup, run:
 
@@ -167,7 +170,7 @@ Run `pnpm test:all` with Chrome installed to execute the [host suite](../../scri
 
 Run `pnpm test:scripts` to check [test discovery](../../scripts/test-discovery.test.mjs). The check compares tracked JavaScript and TypeScript test and spec filenames with the required Node suite commands and the required Storybook suite. Put new `*.test.mjs` files directly in a registered test directory. Nested directories need an explicit runner. Stage new files before checking locally. Cargo discovers Rust tests separately. The discovery check verifies file selection only. The release reports record execution results.
 
-Run `pnpm check:coverage` when extending a public surface. The [versioned inventory](../../scripts/release/coverage.json) maps exports, client methods, native bindings, CLI commands, HTTP/SSE routes and Studio views to owners, specs and tests. Update the matching tests and mapping together. The checker rejects missing and stale entries. Reviewers still verify the assertions cover the behavior. The [gate tests](../../scripts/release.test.mjs) exercise a successful synthetic matrix and deliberate failures without publishing. The installed consumer also saves a misdirected checkpoint in a disposable session and verifies that the original read assertion catches it.
+Run `pnpm check:coverage` when extending a public surface. The [versioned inventory](../../scripts/release/coverage.json) maps exports, client methods, native bindings, CLI commands, HTTP/SSE routes and Studio views to owners, specs and tests. Update the matching tests and mapping together. The checker rejects missing and stale entries. For [required behaviors](../../scripts/release/behaviors.mjs), the checker also verifies the mapping to the specific consumer probe. Each probe records its scenario ID after the assertion succeeds. The runner requires a matching ID and successful exit for each installer. Review the remaining mappings manually. The [gate tests](../../scripts/release.test.mjs) exercise a successful synthetic matrix and deliberate failures without publishing. The installed consumer also saves a misdirected checkpoint in a disposable session and verifies that the original read assertion catches it.
 
 ### Scripted agent replay
 

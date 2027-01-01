@@ -22,7 +22,7 @@ runs:
         node -e '
           const expected = {
             "windows-latest": "win32-x64", "macos-latest": "darwin-arm64",
-            "macos-15-intel": "darwin-x64", "ubuntu-latest": "linux-x64"
+            "macos-26-intel": "darwin-x64", "ubuntu-latest": "linux-x64"
           };
           require("node:assert/strict").equal(process.platform + "-" + process.arch, expected[process.env.EXPECTED]);
         '
@@ -34,9 +34,15 @@ runs:
       run: bash scripts/check-msrv.sh
     - shell: bash
       run: pnpm install --frozen-lockfile
+    - name: Install pinned Chromium headless shell for Intel Studio browser tests
+      if: inputs.os == 'macos-26-intel'
+      shell: bash
+      run: pnpm --filter @locus/studio exec playwright-core install --only-shell chromium
     - name: Run full host suite
       if: runner.os != 'Windows'
       shell: bash
+      env:
+        STUDIO_HEADLESS_SHELL: ${{ inputs.os == 'macos-26-intel' }}
       run: pnpm test:all
     # Git Bash puts its stripped-down Perl ahead of Windows Perl on PATH.
     - name: Run full host suite with native Perl for OpenSSL

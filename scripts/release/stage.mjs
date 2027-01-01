@@ -18,7 +18,7 @@ export function stageConsumer(cwd, live) {
     return;
   }
   stageAgents(cwd);
-  for (const file of ["probe.mjs", "consumer.mts", "playground.mjs", "vault.mjs", "memory.mjs", "blobs.mjs", "sessions.mjs",
+  for (const file of ["behavior.mjs", "probe.mjs", "consumer.mts", "playground.mjs", "vault.mjs", "memory.mjs", "blobs.mjs", "sessions.mjs",
     "sql.mjs", "audit.mjs", "adapters.mjs", "retrieval.mjs", "retrieval-fixture.mjs", "retrieval-labels.mjs"]) {
     copyFileSync(new URL("../../tests/consumer/" + file, import.meta.url), join(cwd, file));
   }

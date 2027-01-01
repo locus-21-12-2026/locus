@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { behaviorName, behaviors, verifyBehavior } from "./behaviors.mjs";
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
@@ -83,7 +84,7 @@ async function exercise(manager) {
   writeFileSync(join(cwd, "key"), randomBytes(32), { mode: 0o600 });
   writeFileSync(join(cwd, "package.json"), JSON.stringify({ private: true, dependencies: { "@locus/sdk": sdk.version } }));
   writeFileSync(join(cwd, ".npmrc"), `registry=${registry}\n@locus:registry=${registry}\naudit=false\nfund=false\nignore-scripts=true\n`);
-  const { env, vault } = consumerEnvironment(cwd, hostOnly);
+  const { env, vault } = consumerEnvironment(cwd, hostOnly && !process.argv.includes("--require-keychain"));
   report.keychain = process.platform !== "darwin" ? "unavailable backend" :
     vault ? "isolated macOS Keychain" : "skipped locally";
   const windows = process.platform === "win32";
@@ -160,12 +161,13 @@ async function exercise(manager) {
           }
           await check(manager + " TypeScript", () => checkTypes(cwd));
           await check(manager + " quickstart", () => run(process.execPath, "quickstart.mjs"));
-          await check(manager + " vault", () => run(process.execPath, "vault.mjs"));
-          await check(manager + " memory", () => run(process.execPath, "memory.mjs"));
-          await check(manager + " blobs", () => run(process.execPath, "blobs.mjs"));
-          await check(manager + " sessions", () => run(process.execPath, "sessions.mjs"));
-          await check(manager + " SQL", () => run(process.execPath, "sql.mjs"));
-          await check(manager + " audit", () => run(process.execPath, "audit.mjs"));
+          for (const behavior of behaviors) {
+            await check(manager + " " + behavior.probe, () =>
+              check(behaviorName(manager, behavior), async () => {
+                await run(process.execPath, behavior.file);
+                verifyBehavior(cwd, behavior);
+              }));
+          }
           // Run once per host/runtime. Both installers still run the SDK probes.
           if (manager === "npm") {
             for (const provider of adapters) {
