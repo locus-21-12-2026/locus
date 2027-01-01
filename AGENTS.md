@@ -1,6 +1,8 @@
 # Working on Locus
 
-Locus embeds encrypted storage and search in the application process. An application using `@locus/sdk` must work without a running CLI, Studio server or model provider.
+Locus is **local-first infrastructure for AI agents**. Think of it as a local Supabase for agents. It runs inside the application and gives agent frameworks encrypted memory, hybrid search, files, SQL, sessions, checkpoints and an audit log. The application chooses the model and orchestrates the work. Developers can inspect the vault with Local Studio.
+
+An application using `@locus/sdk` must work without a running CLI, Studio server or model provider.
 
 Start with [Contributing](CONTRIBUTING.md) and the [engineering index](docs/INDEX.md). Follow the guide for each directory you change. For a change that crosses layers, trace the call and its errors through every affected layer.
 
@@ -30,3 +32,11 @@ Prioritize data loss, exposure of secrets, API regressions and broken storage or
 - Check that JavaScript callbacks finish before native writes acquire locks and that blocking work stays off the event loop.
 - Keep developer tools and model weights out of the production SDK. Preserve the 8 MiB ceiling for the stripped native addon.
 - For public behavior changes, check the implementation, tests and corresponding specification together. Report which checks ran and any that were skipped.
+
+## Commits, pull requests and review
+
+1. **Track the work.** Maintainers and their agents check Linear before implementation. Create a missing ticket with scope, acceptance checks, owner, project, priority, labels and any applicable cycle. Move Todo to In Progress and verify the change. Preserve later states. External contributors can use GitHub issues alone.
+2. **Start from current main.** Fetch upstream before starting and again before final verification. Use one branch per task. Follow the [branch and commit examples](CONTRIBUTING.md). For tickets cleared for public linking, use `feat/loc-123-short-description`, prefix the commit subject with the ticket ID and include its URL in the body. Otherwise keep private identifiers and URLs out of GitHub and link the public PR from Linear.
+3. **Open the PR.** After verifying the committed head, push and open a PR against main using the [template](.github/pull_request_template.md). Describe why the change matters and include local results and exceptions. Update the description before pushing revisions. Confirm the remote commit matches the tested commit.
+4. **Respond to feedback.** Evaluate and reply directly to each human and automated review thread. For fixes, push the verified change and cite it in the reply before resolving. Explain decisions to retain existing behavior. Leave disputed items and open questions unresolved.
+5. **Check readiness.** Read GitHub Checks on the latest commit. Confirm the Linux, macOS and Windows jobs and PR checks passed, report the advisory iOS result separately and address outstanding feedback before recommending merge. Keep Linear in sync with review and merge status.
