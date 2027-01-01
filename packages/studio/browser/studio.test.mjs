@@ -19,14 +19,54 @@ const visible = (page, text) => page.getByText(text, { exact: true }).waitFor();
 const view = (page, name) => page.getByRole("link", { name, exact: true }).click();
 const status = (page, text) => page.locator("header [role=status]").filter({ hasText: new RegExp(text) }).waitFor();
 
+async function bounded(label, operation, ms = 30_000) {
+  let timer;
+  try {
+    return await Promise.race([
+      operation,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(label + " timed out after " + ms + " ms")), ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+test("a stalled Studio operation fails with its stage name", async () => {
+  await assert.rejects(bounded("download", new Promise(() => {}), 10), /download timed out/);
+});
+
 async function studioTest(name, run) {
   const root = await mkdtemp(join(tmpdir(), "locus-browser-"));
   const cleanup = [];
   const pages = [];
   const secrets = [];
+  // A leaked browser or CLI handle can keep this test worker alive after a timeout.
+  const watchdog = setTimeout(() => {
+    console.error("Studio", name, "exceeded the three-minute worker limit");
+    process.exit(1);
+  }, 180_000).unref();
   try {
-    const browser = await chromium.launch({ channel: "chrome" });
-    cleanup.push(() => browser.close());
+    console.log("Studio", name, "starting Chrome");
+    const server = await chromium.launchServer({ channel: "chrome", host: "127.0.0.1" });
+    const chrome = server.process();
+    // As in Storybook, release pipes inherited by macOS helpers after Chrome exits.
+    chrome.once("exit", () => {
+      for (const pipe of chrome.stdio) pipe?.destroy();
+    });
+    cleanup.push(async () => {
+      console.log("Studio", name, "closing Chrome");
+      try {
+        await bounded("Chrome shutdown", server.close());
+      } catch (error) {
+        console.error("Studio", name, "forcing Chrome shutdown");
+        await bounded("Chrome kill", server.kill(), 5000);
+        throw error;
+      }
+      console.log("Studio", name, "Chrome stopped");
+    });
+    const browser = await chromium.connect(server.wsEndpoint(), { timeout: 30_000 });
     async function tab(context) {
       const page = await (context ?? await browser.newContext()).newPage();
       page.setDefaultTimeout(6000);
@@ -76,7 +116,7 @@ async function studioTest(name, run) {
       }
       return { db, start };
     }
-    await run({ tab, fixture });
+    await run({ tab, fixture, root });
   } catch (error) {
     await mkdir(artifacts, { recursive: true });
     for (const [i, page] of pages.entries()) {
@@ -89,8 +129,14 @@ async function studioTest(name, run) {
     for (const secret of secrets) message = message.replaceAll(secret, "[redacted]");
     throw new Error(message);
   } finally {
-    for (const close of cleanup.reverse()) await close();
+    console.log("Studio", name, "cleaning up fixtures");
+    const errors = [];
+    for (const close of cleanup.reverse()) {
+      try { await close(); } catch (error) { errors.push(error); }
+    }
     await rm(root, { recursive: true, force: true });
+    if (errors.length) throw new AggregateError(errors, "Studio cleanup failed");
+    clearTimeout(watchdog);
   }
 }
 
@@ -145,7 +191,7 @@ test("Studio recovers disconnected tabs and isolates profiles, ports and restart
   }));
 
 test("all five views render SDK data and follow live writes", () =>
-  studioTest("views", async ({ tab, fixture }) => {
+  studioTest("views", async ({ tab, fixture, root }) => {
     const { db, start } = await fixture("trips", true);
     await db.memory.put("rail ticket");
     await db.memory.put("boat ticket");
@@ -212,12 +258,17 @@ test("all five views render SDK data and follow live writes", () =>
     await button(page, large.blobId).click();
     await visible(page, "Showing the first 128 KiB.");
     assert.ok((await page.locator("pre").textContent()).startsWith("large preview"));
+    console.log("Studio views requesting blob download");
     const [download] = await Promise.all([
       // The blob link starts a download. Wait for that event instead of a page navigation.
       page.waitForEvent("download", { timeout: 30_000 }),
       page.getByRole("link", { name: "Download original" }).click({ noWaitAfter: true }),
     ]);
-    assert.ok(payload.equals(await readFile(await download.path())));
+    console.log("Studio views received download event");
+    const file = join(root, "downloaded-blob");
+    await bounded("Blob download completion", download.saveAs(file));
+    assert.ok(payload.equals(await readFile(file)));
+    console.log("Studio views verified downloaded bytes");
 
     await view(page, "Sessions & Audit");
     await page.getByText(fork.session.id, { exact: true }).click();
