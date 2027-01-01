@@ -1,5 +1,7 @@
-# Locus engineering guides
+# Locus guides
 
+- [Vision and positioning](product/vision-and-positioning.md)
+- [Roadmap](roadmap.md)
 - [Storage and Memory](architecture/storage-and-memory.md)
 - [Blob Store](engineering/blob-store.md)
 - [Database and Schema](engineering/database-and-schema.md)
