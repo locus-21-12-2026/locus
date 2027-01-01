@@ -53,7 +53,8 @@ if (command === "stop") {
     if (scenario === "bad") return respond({});
     respond(req.url === "/api/embed" ? { embeddings: [[1, 0]] } : { done: true, response: "blue" });
   });
-  process.once("SIGTERM", () => {
+  process.once("message", message => {
+    assert.equal(message, "shutdown");
     record(loaded ? "exit loaded" : "exit clean");
     process.exit(0);
   });

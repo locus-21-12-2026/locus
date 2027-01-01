@@ -65,7 +65,10 @@ export function ollama(report, fixture) {
       const host = "127.0.0.1:" + port;
       env = { ...process.env, OLLAMA_HOST: host, OLLAMA_NO_CLOUD: "1", OLLAMA_NOPRUNE: "1",
         OLLAMA_NUM_PARALLEL: "1", OLLAMA_KEEP_ALIVE: "30s", NO_PROXY: "127.0.0.1" };
-      child = spawn(bin, [...prefix, "serve"], { env, stdio: ["ignore", "ignore", "pipe"] });
+      // Windows terminates a child on SIGTERM before its JS cleanup handler can run.
+      const stdio = ["ignore", "ignore", "pipe"];
+      if (fixture) stdio.push("ipc");
+      child = spawn(bin, [...prefix, "serve"], { env, stdio });
       closed = new Promise(resolve => child.once("close", resolve));
       report.serverPid = child.pid;
       const lines = createInterface({ input: child.stderr });
@@ -132,7 +135,13 @@ export function ollama(report, fixture) {
     close() {
       return closing ??= (async () => {
         if (!child?.pid) return;
-        if (child.exitCode === null && !child.signalCode) child.kill("SIGTERM");
+        if (child.exitCode === null && !child.signalCode) {
+          if (fixture && child.connected) {
+            child.send("shutdown", error => { if (error) child.kill("SIGTERM"); });
+          } else {
+            child.kill("SIGTERM");
+          }
+        }
         const timer = setTimeout(() => child.kill("SIGKILL"), 5000);
         try { await closed; } finally { clearTimeout(timer); }
         report.serverStopped = true;

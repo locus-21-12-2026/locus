@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, renameSync, rmSync } from "node:fs";
+import { mkdtempSync, renameSync, rmSync, symlinkSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -432,7 +432,27 @@ test("writable unencrypted overview reports encrypted: false", async () => {
   }
 });
 
-test("replaces vault.db on disk and triggers graceful inode-change reopen", async () => {
+function replacementVault(t, dirA, dirB) {
+  if (process.platform === "win32") {
+    // Windows locks open SQLite files. Retarget the directory between reads
+    // so the same vault.db path resolves to a different file with its own WAL.
+    const root = mkdtempSync(join(tmpdir(), "locus-cli-junction-"));
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    const path = join(root, "current");
+    symlinkSync(dirA, path, "junction");
+    return { path, replace() {
+      unlinkSync(path);
+      symlinkSync(dirB, path, "junction");
+    } };
+  }
+  return { path: dirA, replace() {
+    rmSync(join(dirA, "vault.db-wal"), { force: true });
+    rmSync(join(dirA, "vault.db-shm"), { force: true });
+    renameSync(join(dirB, "vault.db"), join(dirA, "vault.db"));
+  } };
+}
+
+test("replaces vault.db on disk and triggers graceful inode-change reopen", async t => {
   const dirA = mkdtempSync(join(tmpdir(), "locus-cli-ino-a-"));
   const dirB = mkdtempSync(join(tmpdir(), "locus-cli-ino-b-"));
   const key = new Uint8Array(32).fill(0x66);
@@ -445,8 +465,9 @@ test("replaces vault.db on disk and triggers graceful inode-change reopen", asyn
     await vaultA.memory.put("from-vault-a-3");
     await vaultA.close();
 
+    const vault = replacementVault(t, dirA, dirB);
     server = await startDevServer({
-      vaultDir: dirA,
+      vaultDir: vault.path,
       encryption: { key },
       port: 0,
       pollIntervalMs: 40,
@@ -511,9 +532,7 @@ test("replaces vault.db on disk and triggers graceful inode-change reopen", asyn
     await vaultB.memory.put("from-vault-b-1");
     await vaultB.close();
 
-    rmSync(join(dirA, "vault.db-wal"), { force: true });
-    rmSync(join(dirA, "vault.db-shm"), { force: true });
-    renameSync(join(dirB, "vault.db"), join(dirA, "vault.db"));
+    vault.replace();
 
     const after = await (await fetch(`${server.url}/api/memories`, { headers })).json();
     assert.equal(after.total, 1);
@@ -620,7 +639,7 @@ test("POST /api/search recomputes global RRF ranks across all namespaces", async
   }
 });
 
-test("VaultManager retries open when vault.db inode changes mid-open", async () => {
+test("VaultManager retries open when vault.db inode changes mid-open", async t => {
   const dirA = mkdtempSync(join(tmpdir(), "locus-cli-race-a-"));
   const dirB = mkdtempSync(join(tmpdir(), "locus-cli-race-b-"));
   const key = new Uint8Array(32).fill(0x88);
@@ -634,26 +653,30 @@ test("VaultManager retries open when vault.db inode changes mid-open", async () 
     await vaultB.memory.put("from-vault-b");
     await vaultB.close();
 
+    const vault = replacementVault(t, dirA, dirB);
     let openCount = 0;
     let closedStale = false;
     const openClient = async () => {
       openCount += 1;
-      const client = await openReadOnlyLocus({ path: dirA, encryption: { key } });
+      const client = await openReadOnlyLocus({ path: vault.path, encryption: { key } });
       if (openCount === 1) {
         const realClose = client.close.bind(client);
         client.close = async () => {
           closedStale = true;
           await realClose();
         };
-        // Atomically replace vault.db after the connection is acquired but before resolving.
-        rmSync(join(dirA, "vault.db-wal"), { force: true });
-        rmSync(join(dirA, "vault.db-shm"), { force: true });
-        renameSync(join(dirB, "vault.db"), join(dirA, "vault.db"));
+        // Replace the vault after acquiring the connection but before resolving.
+        try {
+          vault.replace();
+        } catch (error) {
+          await client.close();
+          throw error;
+        }
       }
       return client;
     };
 
-    manager = new VaultManager(dirA, { key }, false, undefined, openClient);
+    manager = new VaultManager(vault.path, { key }, false, undefined, openClient);
     const client = await manager.getClient();
     assert.equal(openCount, 2);
     assert.equal(closedStale, true, "stale handle opened on replaced file must be closed");

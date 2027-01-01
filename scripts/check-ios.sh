@@ -10,7 +10,7 @@ binary=$(cargo test --locked -p locus-core --lib --no-run \
   --target aarch64-apple-ios --message-format=json-render-diagnostics |
   jq -er 'select(.reason == "compiler-artifact" and .executable != null) | .executable')
 
-xcrun lipo -verify_arch arm64 "$binary"
+xcrun lipo "$binary" -verify_arch arm64
 build=$(xcrun vtool -show-build "$binary")
 echo "$build"
 grep -Eq '^[[:space:]]*platform IOS$' <<< "$build"

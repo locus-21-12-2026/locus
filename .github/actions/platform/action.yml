@@ -35,6 +35,15 @@ runs:
     - shell: bash
       run: pnpm install --frozen-lockfile
     - name: Run full host suite
+      if: runner.os != 'Windows'
       shell: bash
       run: pnpm test:all
+    # Git Bash puts its stripped-down Perl ahead of Windows Perl on PATH.
+    - name: Run full host suite with native Perl for OpenSSL
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        perl -MLocale::Maketext::Simple -e 'die unless $^O eq "MSWin32"'
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        pnpm test:all
     - uses: ./.github/actions/package-runtimes
