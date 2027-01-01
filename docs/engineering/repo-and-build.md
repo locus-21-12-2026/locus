@@ -136,6 +136,8 @@ If a separate local report is requested, run `pnpm test:linux --pr 123` with the
 
 [Source checks](../../.github/workflows/checks.yml) run on pull requests and pushes to main. GitHub-hosted macOS ARM64, macOS Intel x64, Windows x64 and Linux x64 run the full suite on Node 24 and test the packaged SDK on Node 20 and 26. The Intel job uses `macos-26-intel` and verifies that Node reports `darwin-x64`. Linux also verifies the minimum Rust toolchain. The PR checks gate requires all four host jobs.
 
+On Intel macOS CI, the Studio browser suite runs with the Chromium headless shell pinned by Playwright. The system Chrome download stalled on that runner. To reproduce, run `pnpm --filter @locus/studio exec playwright-core install --only-shell chromium` after installing dependencies, then `pnpm build` and `STUDIO_HEADLESS_SHELL=true pnpm --filter @locus/studio test:browser`. Storybook continues to use system Chrome.
+
 #### iOS device link check
 
 The advisory hosted macOS job links the iOS ARM64 test executable and checks its architecture and platform. It does not execute device or simulator tests. A failure here does not block the PR checks gate.

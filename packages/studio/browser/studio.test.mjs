@@ -40,6 +40,7 @@ test("a stalled Studio operation fails with its stage name", async () => {
 async function studioTest(name, run) {
   const root = await mkdtemp(join(tmpdir(), "locus-browser-"));
   const cleanup = [];
+  const errors = [];
   const pages = [];
   const secrets = [];
   // A leaked browser or CLI handle can keep this test worker alive after a timeout.
@@ -48,8 +49,9 @@ async function studioTest(name, run) {
     process.exit(1);
   }, 180_000).unref();
   try {
-    console.log("Studio", name, "starting Chrome");
-    const server = await chromium.launchServer({ channel: "chrome", host: "127.0.0.1" });
+    const channel = process.env.STUDIO_HEADLESS_SHELL === "true" ? undefined : "chrome";
+    console.log("Studio", name, "starting", channel ?? "Chromium headless shell");
+    const server = await chromium.launchServer({ channel, host: "127.0.0.1" });
     const chrome = server.process();
     // As in Storybook, release pipes inherited by macOS helpers after Chrome exits.
     chrome.once("exit", () => {
@@ -127,16 +129,16 @@ async function studioTest(name, run) {
     }
     let message = String(error.stack ?? error);
     for (const secret of secrets) message = message.replaceAll(secret, "[redacted]");
-    throw new Error(message);
+    errors.push(new Error(message));
   } finally {
     console.log("Studio", name, "cleaning up fixtures");
-    const errors = [];
     for (const close of cleanup.reverse()) {
       try { await close(); } catch (error) { errors.push(error); }
     }
-    await rm(root, { recursive: true, force: true });
-    if (errors.length) throw new AggregateError(errors, "Studio cleanup failed");
-    clearTimeout(watchdog);
+    try { await rm(root, { recursive: true, force: true }); } catch (error) { errors.push(error); }
+    if (errors.length === 0) clearTimeout(watchdog);
+    if (errors.length === 1) throw errors[0];
+    if (errors.length > 1) throw new AggregateError(errors, "Studio test and cleanup errors");
   }
 }
 
