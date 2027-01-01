@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { behaviors, behaviorName, verifyBehavior } from "./release/behaviors.mjs";
 import { stageConsumer } from "./release/stage.mjs";
 import { consumerEnvironment } from "./release/consumer-env.mjs";
 import { quality, queries, rankings } from "../tests/consumer/retrieval-labels.mjs";
@@ -47,6 +48,38 @@ test("only hosted Mac vault checks receive the isolated Keychain and runner home
     { HOME: "." }, { LOCUS_TEST_KEYCHAIN: "" }, { LOCUS_TEST_KEYCHAIN: "relative" }]) {
     assert.throws(() => consumerEnvironment("/app", false, "darwin", { ...source, ...override }), /isolated CI/);
   }
+});
+
+test("hosted Mac restores Keychain settings even when packaged checks fail", { skip: process.platform === "win32" }, () => {
+  // Stub every Keychain operation, including on developer Macs.
+  const script = `
+    security() {
+      case "$*" in
+        "default-keychain -d user"|"list-keychains -d user") echo '    "/fake/login keychain"' ;;
+        *" -s "*) echo "$*" ;;
+        delete-keychain*) echo "deleted $2" ;;
+      esac
+    }
+    pnpm() { echo "$*"; return 17; }
+    source scripts/release/keychain.sh
+  `;
+  const env = { PATH: process.env.PATH, GITHUB_ACTIONS: "true", RUNNER_OS: "macOS", RUNNER_TEMP: "/fake" };
+  const run = runner => spawnSync("bash", ["-c", script], {
+    encoding: "utf8", env: { ...env, RUNNER_ENVIRONMENT: runner },
+  });
+  const blocked = run("self-hosted");
+  assert.equal(blocked.status, 1);
+  assert.equal(blocked.stdout, "");
+  const result = run("github-hosted");
+  assert.equal(result.status, 17, result.stderr);
+  const lines = result.stdout.trim().split("\n");
+  const path = lines[0].split(" ").at(-1);
+  assert.match(path, /^\/fake\/locus-[a-f0-9]+\.keychain-db$/);
+  assert.deepEqual(lines, [
+    "default-keychain -d user -s " + path, "list-keychains -d user -s " + path,
+    "test:consumer --require-keychain", "list-keychains -d user -s /fake/login keychain",
+    "default-keychain -d user -s /fake/login keychain", "deleted " + path,
+  ]);
 });
 
 test("release versions and platform constraints match the SDK", () => {
@@ -148,7 +181,7 @@ test("a tool cannot grant itself a namespace or deletion permission", () => {
 
 function fixtureMatrix(artifacts) {
   return targets.flatMap(target => ["v20.1.0", "v22.0.0", "v26.0.0"].map(node => ({
-    target, node, scope: "matrix", commit: "current", artifacts, retrieval: benchmarkReport(), agents: agentTrace(),
+    target, node, scope: "matrix", model: "fixture-v1", commit: "current", artifacts, retrieval: benchmarkReport(), agents: agentTrace(),
     keychain: target.startsWith("darwin-") ? "isolated macOS Keychain" : "unavailable backend",
     openaiVersions, openaiMode: "offline",
     openaiAgents: agentTrace().map(row => ({ ...row, adapter: "openai-agents" })),
@@ -234,4 +267,44 @@ test("offline qualification rejects skipped adapter and storage checks without l
     assert.throws(() => verifyMatrix(reports, "current", artifacts), /darwin-arm64/);
     check.status = "passed";
   }
+});
+
+test("a clean exit alone cannot prove a consumer assertion executed", t => {
+  const cwd = mkdtempSync(join(tmpdir(), "locus-behavior-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  stageConsumer(cwd, false);
+  const item = behaviors[0];
+  const run = expression => spawnSync(process.execPath, ["--input-type=module", "-e",
+    'import { assertBehavior } from "./behavior.mjs"; ' + expression, item.file], { cwd });
+  assert.equal(run("").status, 0);
+  assert.throws(() => verifyBehavior(cwd, item), { code: "ENOENT" });
+  assert.equal(run('assertBehavior("wrong", 1, 2)').status, 1);
+  assert.throws(() => verifyBehavior(cwd, item), { code: "ENOENT" });
+  const pass = 'assertBehavior(' + JSON.stringify(item.id) + ', 1, 1)';
+  assert.equal(run(pass).status, 0);
+  verifyBehavior(cwd, item);
+  assert.throws(() => verifyBehavior(cwd, { ...item, id: "other" }), /Unexpected assertion/);
+  assert.equal(run(pass).status, 1);
+});
+
+test("every installer needs executed behavior evidence even with green file checks", () => {
+  const artifacts = [{ name: sdk.name, integrity: "fixture" }];
+  const matrix = fixtureMatrix(artifacts);
+  const report = matrix.at(-1);
+  for (const manager of ["npm", "pnpm"]) {
+    const name = behaviorName(manager, behaviors.find(item => item.probe === "sessions"));
+    const index = report.checks.findIndex(item => item.name === name);
+    assert.ok(index >= 0);
+    const [row] = report.checks.splice(index, 1);
+    assert.throws(() => verifyMatrix(matrix, "current", artifacts), { code: "ERR_ASSERTION" });
+    report.checks.push(row);
+    for (const status of ["failed", "skipped"]) {
+      row.status = status;
+      assert.throws(() => verifyMatrix(matrix, "current", artifacts), /checkpoints.load/);
+    }
+    row.status = "passed";
+  }
+  verifyMatrix(matrix, "current", artifacts);
+  report.model = "live";
+  assert.throws(() => verifyMatrix(matrix, "current", artifacts), /offline fixtures/);
 });

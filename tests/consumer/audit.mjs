@@ -1,6 +1,7 @@
 // Two applications share an encrypted vault. Namespaces scope collections,
 // while ID lookups and unfiltered audit, session and blob lists span the vault.
 import assert from "node:assert/strict";
+import { assertBehavior } from "./behavior.mjs";
 import { readFileSync } from "node:fs";
 import { createLocus, LocusError, openReadOnlyLocus } from "@locus/sdk";
 
@@ -158,7 +159,7 @@ try {
 
 const reopened = await openReadOnlyLocus(config);
 try {
-  assert.deepEqual(await events(reopened), history);
+  assertBehavior("audit history survives reopen", await events(reopened), history);
   await stats(reopened, "work", 102, 102, [], 0, "float32");
   assert.deepEqual(await reopened.memory.search("rail", { namespace: "work", hybrid: false }), []);
   assert.equal((await reopened.memory.list()).length, 2);

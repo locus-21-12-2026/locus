@@ -38,8 +38,12 @@ Use `*.test.mjs` directly in the directory selected by the relevant Node command
 
 Use disposable vaults and verify durable IDs and effects after reopening. Include a failure case that would catch the original defect. When a public surface changes, update its [coverage mapping](../../scripts/release/coverage.json) with the owner, spec and executable checks.
 
+Run `pnpm pack:release && pnpm test:consumer` to exercise the [required SDK behaviors](../../scripts/release/behaviors.mjs). Each npm and pnpm result in `target/consumer-report.json` names the API and the assertion that passed. For example, the checkpoint probe verifies that an interrupted save preserves the previous checkpoint.
+
 ## Interpreting results
 
 [PR checks](repo-and-build.md#continuous-integration) run the host suite on GitHub-hosted macOS, Linux and Windows.
+
+On GitHub-hosted Macs, the Node 24 suite temporarily selects a disposable Keychain for packaged consumers. The vault probe verifies the selection and reopens encrypted data in read-only and writable modes. The runner restores its search list and default Keychain on exit. Local host tests and the additional Node compatibility runs skip this probe.
 
 Inspect `target/qualification.json` for host stages and `target/consumer-report.json` for packaged checks. Match the commit and runtime before reporting results. Record skipped or blocked checks separately. Live model experiments require explicit opt-in and stay outside the release gate.

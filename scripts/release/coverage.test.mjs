@@ -20,3 +20,10 @@ for (const [surface, names] of Object.entries(actual)) {
     }
   });
 }
+
+test("a valid but unrelated test file cannot replace a required behavior mapping", () => {
+  const changed = structuredClone(manifest);
+  const group = changed.groups.find(g => g.tests.includes("tests/consumer/sessions.mjs"));
+  group.tests = ["tests/consumer/memory.mjs"];
+  assert.throws(() => verifyCoverage(actual, changed), /Missing behavior mapping for LocusClient.checkpoints.load/);
+});

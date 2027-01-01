@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, macos-latest, macos-26-intel, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
@@ -33,6 +33,18 @@ jobs:
       - run: |
           rustup target add aarch64-apple-ios
           bash scripts/check-ios.sh
+  ios-simulator:
+    name: iOS Simulator core tests (advisory)
+    runs-on: macos-latest
+    continue-on-error: true
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          rustup target add aarch64-apple-ios-sim
+          bash scripts/test-ios-simulator.sh
   gate:
     name: PR checks
     needs: host
