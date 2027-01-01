@@ -148,7 +148,9 @@ bash scripts/check-ios.sh
 
 #### iOS Simulator tests
 
-A separate advisory job executes the core library tests matching `encrypted_` on an Apple Silicon iPhone simulator. They exercise encrypted vault reopening, wrong keys, WAL migrations, file storage, full-text and vector search. The job checks for successful smoke and vault lifecycle tests so an empty selection fails. The device link check above still targets physical hardware.
+A separate advisory job runs the Rust core library tests and the `database`, `extension_hooks` and `vault_lifecycle` integration suites on an Apple Silicon iPhone simulator. Each suite must report at least one passing test and zero failures. The library must also pass the encrypted search and vault lifecycle smoke tests.
+
+Two crash-recovery tests launch child processes and remain on desktop CI. These are the library test `interrupted_publication_recovery` and the sole test in `checkpoint_recovery`. The device link check above still targets physical hardware.
 
 On Apple Silicon, install an iOS Simulator runtime in Xcode and use the same prerequisites as the device check. From the repository root run
 
@@ -157,7 +159,7 @@ rustup target add aarch64-apple-ios-sim
 bash scripts/test-ios-simulator.sh
 ```
 
-The [runner](../../scripts/test-ios-simulator.sh) creates a temporary iPhone, waits for boot, runs the test executable with `simctl spawn` and deletes the temporary device on exit. These tests cover the Rust engine only. They do not validate app sandbox permissions or physical device performance.
+The [runner](../../scripts/test-ios-simulator.sh) creates a temporary iPhone, waits for boot, runs each test executable with `simctl spawn` and deletes the temporary device on exit. These tests cover the Rust engine only. They do not validate app sandbox permissions or physical device performance.
 
 ### Release qualification and evidence
 
