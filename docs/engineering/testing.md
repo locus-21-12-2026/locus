@@ -38,6 +38,8 @@ Use `*.test.mjs` directly in the directory selected by the relevant Node command
 
 Use disposable vaults and verify durable IDs and effects after reopening. Include a failure case that would catch the original defect. When a public surface changes, update its [coverage mapping](../../scripts/release/coverage.json) with the owner, spec and executable checks.
 
+Run `pnpm pack:release && pnpm test:consumer` to exercise the [required SDK behaviors](../../scripts/release/behaviors.mjs). Each npm and pnpm result in `target/consumer-report.json` names the API and the assertion that passed. For example, the checkpoint probe verifies that an interrupted save preserves the previous checkpoint.
+
 ## Interpreting results
 
 [PR checks](repo-and-build.md#continuous-integration) run the host suite on GitHub-hosted macOS, Linux and Windows.

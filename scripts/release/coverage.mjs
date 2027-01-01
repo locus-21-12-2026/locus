@@ -1,3 +1,4 @@
+import { behaviors } from "./behaviors.mjs";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -65,6 +66,12 @@ export function inventory() {
 
 export function verifyCoverage(actual, manifest) {
   assert.equal(manifest.version, 1);
+  for (const { file, feature } of behaviors) {
+    const surface = feature.includes(".") ? "methods" : "sdk";
+    assert.ok(manifest.groups.some(group => group.tests.includes("tests/consumer/" + file) &&
+      group.features.some(([kind, ...names]) => kind === surface && names.includes(feature))),
+    "Missing behavior mapping for " + feature);
+  }
   const mapped = Object.fromEntries(Object.keys(actual).map(key => [key, []]));
   for (const { owner, spec, tests, features } of manifest.groups) {
     assert.ok(owner && tests.length && features.length);
@@ -85,4 +92,5 @@ if (resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) {
   const actual = inventory();
   verifyCoverage(actual, JSON.parse(read("scripts/release/coverage.json")));
   for (const [surface, names] of Object.entries(actual)) console.log(surface, names.length, "mapped");
+  console.log(behaviors.length, "required behaviors mapped (execution checked by test:consumer)");
 }

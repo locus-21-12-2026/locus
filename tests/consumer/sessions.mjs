@@ -1,5 +1,6 @@
 // Installed SDK only. Pass the expected graph over stdin, never via the vault.
 import assert from "node:assert/strict";
+import { assertBehavior } from "./behavior.mjs";
 import { execFileSync, fork } from "node:child_process";
 import { once } from "node:events";
 import { readFileSync } from "node:fs";
@@ -140,7 +141,7 @@ async function scenario() {
     await db.sql.exec("DROP TRIGGER interrupt_save");
     assert.deepEqual(await sessions.get(root), before);
     await verify(db, graph, true);
-    assert.deepEqual(await checkpoints.load(root), confirmed);
+    assertBehavior("interrupted save preserves checkpoint", await checkpoints.load(root), confirmed);
   } finally {
     await db.close();
   }

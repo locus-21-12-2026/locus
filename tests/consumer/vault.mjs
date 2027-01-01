@@ -1,5 +1,6 @@
 // Runs from an installed SDK in a temporary consumer directory.
 import assert from "node:assert/strict";
+import { assertBehavior } from "./behavior.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
@@ -52,7 +53,7 @@ async function encrypted() {
     const reader = await openReadOnlyLocus(config);
     try {
       assert.equal((await reader.overview()).encrypted, true);
-      assert.deepEqual(await reader.memory.get(saved.id), saved);
+      assertBehavior("encrypted read returns saved memory", await reader.memory.get(saved.id), saved);
       await assert.rejects(reader.sql.query("DELETE FROM memories"), { code: "SQL_ERROR" });
     } finally {
       await reader.close();
