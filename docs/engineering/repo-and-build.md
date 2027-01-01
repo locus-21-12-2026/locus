@@ -134,10 +134,11 @@ If a separate local report is requested, run `pnpm test:linux --pr 123` with the
 
 ### Continuous integration
 
-[Source checks](../../.github/workflows/checks.yml) run on pull requests and pushes to main. GitHub-hosted macOS ARM64, Windows x64 and Linux x64 run the full suite and packaged consumers on Node 20 and 26. Linux also verifies the minimum Rust toolchain. The PR checks gate requires all three platforms.
+[Source checks](../../.github/workflows/checks.yml) run on pull requests and pushes to main. GitHub-hosted macOS ARM64, macOS Intel x64, Windows x64 and Linux x64 run the full suite on Node 24 and test the packaged SDK on Node 20 and 26. The Intel job uses `macos-26-intel` and verifies that Node reports `darwin-x64`. Linux also verifies the minimum Rust toolchain. The PR checks gate requires all four host jobs.
+
 #### iOS device link check
 
-The advisory hosted macOS job links the iOS ARM64 test executable and checks its architecture and platform. It does not execute device or simulator tests.
+The advisory hosted macOS job links the iOS ARM64 test executable and checks its architecture and platform. It does not execute device or simulator tests. A failure here does not block the PR checks gate.
 
 The probe sets `IPHONEOS_DEPLOYMENT_TARGET=16.0` so Rust and the native dependencies link against the same baseline. This setting applies only to CI and local reproduction. On a Mac with full Xcode selected, the iPhoneOS SDK, jq and stable Rust managed by rustup, run:
 

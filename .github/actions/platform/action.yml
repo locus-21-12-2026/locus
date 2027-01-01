@@ -22,7 +22,7 @@ runs:
         node -e '
           const expected = {
             "windows-latest": "win32-x64", "macos-latest": "darwin-arm64",
-            "macos-15-intel": "darwin-x64", "ubuntu-latest": "linux-x64"
+            "macos-26-intel": "darwin-x64", "ubuntu-latest": "linux-x64"
           };
           require("node:assert/strict").equal(process.platform + "-" + process.arch, expected[process.env.EXPECTED]);
         '
