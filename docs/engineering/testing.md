@@ -27,6 +27,7 @@ Install the [local toolchain](repo-and-build.md#local-toolchain-prerequisites) a
 | CLI commands, HTTP and access controls | [CLI tests](../../packages/cli/test) | `pnpm --filter @locus/cli test` |
 | Studio state and interactions | [Unit tests](../../packages/studio/test) and [browser tests](../../packages/studio/browser) | `pnpm test:studio` and `pnpm --filter @locus/studio test:browser` |
 | SDK, CLI and Studio acceptance | [Acceptance tests](../../tests/acceptance) | `pnpm test:acceptance` |
+| Packaged Electron main process | [Electron fixture](../../tests/electron/main.mjs) | `pnpm pack:release && pnpm test:electron` |
 | Installed package compatibility | [Consumer probes](../../tests/consumer) | `pnpm pack:release && pnpm test:consumer` |
 | Tool authorization and durable agent state | [Shared scenarios](../../tests/agents) and [adapter examples](../../examples) | [Scripted agent replay](repo-and-build.md#scripted-agent-replay) |
 | Crash recovery or resource limits | [Stress workloads](../../scripts/stress) | `pnpm test:stress pr` |
@@ -48,3 +49,11 @@ Run `pnpm pack:release && pnpm test:consumer` to exercise the [required SDK beha
 On GitHub-hosted Macs, the Node 24 suite temporarily selects a disposable Keychain for packaged consumers. The vault probe verifies the selection and reopens encrypted data in read-only and writable modes. The runner restores its search list and default Keychain on exit. Local host tests and the additional Node compatibility runs skip this probe.
 
 Inspect `target/qualification.json` for host stages and `target/consumer-report.json` for packaged checks. Match the commit and runtime before reporting results. Record skipped or blocked checks separately. Live model experiments require explicit opt-in and stay outside the release gate.
+
+## Packaged Electron app
+
+Use Node 24 for the test runner. On Linux install Xvfb, xauth and the desktop libraries needed by Chromium. Run `pnpm pack:release && pnpm test:electron`. The first run downloads the pinned Electron runtime. Run `pnpm exec install-electron` ahead of time for offline testing.
+
+The [runner](../../scripts/release/electron.mjs) builds an unsigned app from the SDK and host addon tarballs. It launches the app twice with a disposable profile. The first process writes a memory to a SQLCipher vault. The second rejects a wrong key and reads the same record with the original key. Linux uses Xvfb and disables the Chromium sandbox only for this windowless fixture. The host suite requires both launches on PRs and the release producer requires the same check before promotion.
+
+For your app, keep `@locus/sdk` and its platform-specific optional dependency in the packaged dependencies. Import the SDK from the main process. With electron-builder, set `"asarUnpack": ["**/*.node"]` so the binary ships under `app.asar.unpacked`. Store the vault in a writable location such as `app.getPath("userData")`. The fixture's temporary key file is for testing only.

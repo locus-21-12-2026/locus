@@ -78,6 +78,7 @@ run_container "$image" bash -ec '
     mkdir -p target
     if [[ $2 == msrv ]]; then exit 0; fi
     pnpm install --frozen-lockfile --ignore-scripts --store-dir "$HOME/store"
+    pnpm exec install-electron
     mkdir -p "$HOME/build/debug" "$HOME/build/release"
     ln -s "$HOME/build/debug" "$HOME/build/release" target/
   ' -- "$sha" "$suite" < <(git rev-list --objects --no-object-names --no-walk "$sha" | git pack-objects --stdout)

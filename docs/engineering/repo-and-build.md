@@ -313,4 +313,4 @@ Each release consumer uploads `target/consumer-report.json` with the commit, tar
 ## Implementation Notes & Open Details
 
 - **Pinned cipher & vector link (Milestone 1):** `rusqlite = { version = "0.32", features = ["bundled-sqlcipher-vendored-openssl"] }` + `sqlite-vec = "0.1"` verified statically on macOS arm64 (`4.33 MB` stripped `.node` addon). Cross-platform CI verification for Linux/Windows remains.
-- `[OPEN]` **Electron ASAR unpacking note:** Document `asarUnpack` requirement for native `.node` addons in `@locus/sdk` docs once tested with an Electron sample app.
+- **Electron:** See [packaged app testing](testing.md#packaged-electron-app) for the native addon layout and runtime prerequisites.

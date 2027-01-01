@@ -27,7 +27,7 @@ Each language binding is designed to share the same Rust engine. TypeScript is t
 | --- | --- | --- |
 | Rust | Available from source | Embed [`locus-core`](crates/locus-core) directly. See the [vault lifecycle tests](crates/locus-core/tests/vault_lifecycle.rs). |
 | Node.js / TypeScript | Available from source | Build [`@locus/sdk`](packages/sdk) on macOS, Linux or Windows and run the example below. |
-| Electron | Unverified | The Node.js binding has no dedicated Electron compatibility tests. |
+| Electron | Main process CI | [Package the SDK with ASAR](docs/engineering/testing.md#packaged-electron-app) and unpack the native addon. |
 | iOS / Swift | Core CI only | CI [runs Rust tests in Simulator](docs/engineering/repo-and-build.md#ios-simulator-tests) and [links for ARM64 devices](docs/engineering/repo-and-build.md#ios-device-link-check). Physical device execution and a Swift SDK are still pending. |
 | Python | Planned | No Python SDK yet. The planned binding uses PyO3. |
 | Android / Kotlin | Planned | No Android SDK yet. The planned mobile bindings use UniFFI. |
