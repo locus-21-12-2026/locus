@@ -49,6 +49,38 @@ test("only hosted Mac vault checks receive the isolated Keychain and runner home
   }
 });
 
+test("hosted Mac restores Keychain settings even when packaged checks fail", { skip: process.platform === "win32" }, () => {
+  // Stub every Keychain operation, including on developer Macs.
+  const script = `
+    security() {
+      case "$*" in
+        "default-keychain -d user"|"list-keychains -d user") echo '    "/fake/login keychain"' ;;
+        *" -s "*) echo "$*" ;;
+        delete-keychain*) echo "deleted $2" ;;
+      esac
+    }
+    pnpm() { echo "$*"; return 17; }
+    source scripts/release/keychain.sh
+  `;
+  const env = { PATH: process.env.PATH, GITHUB_ACTIONS: "true", RUNNER_OS: "macOS", RUNNER_TEMP: "/fake" };
+  const run = runner => spawnSync("bash", ["-c", script], {
+    encoding: "utf8", env: { ...env, RUNNER_ENVIRONMENT: runner },
+  });
+  const blocked = run("self-hosted");
+  assert.equal(blocked.status, 1);
+  assert.equal(blocked.stdout, "");
+  const result = run("github-hosted");
+  assert.equal(result.status, 17, result.stderr);
+  const lines = result.stdout.trim().split("\n");
+  const path = lines[0].split(" ").at(-1);
+  assert.match(path, /^\/fake\/locus-[a-f0-9]+\.keychain-db$/);
+  assert.deepEqual(lines, [
+    "default-keychain -d user -s " + path, "list-keychains -d user -s " + path,
+    "test:consumer --require-keychain", "list-keychains -d user -s /fake/login keychain",
+    "default-keychain -d user -s /fake/login keychain", "deleted " + path,
+  ]);
+});
+
 test("release versions and platform constraints match the SDK", () => {
   validate(sdk, ["package/dist/index.js", "package/dist/index.d.ts"]);
   for (const target of targets) {

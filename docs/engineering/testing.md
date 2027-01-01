@@ -42,4 +42,6 @@ Use disposable vaults and verify durable IDs and effects after reopening. Includ
 
 [PR checks](repo-and-build.md#continuous-integration) run the host suite on GitHub-hosted macOS, Linux and Windows.
 
+On GitHub-hosted Macs, the Node 24 suite temporarily selects a disposable Keychain for packaged consumers. The vault probe verifies the selection and reopens encrypted data in read-only and writable modes. The runner restores its search list and default Keychain on exit. Local host tests and the additional Node compatibility runs skip this probe.
+
 Inspect `target/qualification.json` for host stages and `target/consumer-report.json` for packaged checks. Match the commit and runtime before reporting results. Record skipped or blocked checks separately. Live model experiments require explicit opt-in and stay outside the release gate.

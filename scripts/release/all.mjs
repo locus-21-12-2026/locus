@@ -20,13 +20,24 @@ for (const step of report.steps) {
   const start = performance.now();
   step.status = "failed";
   try {
-    execFileSync("pnpm", step.command.split(" "), { env, stdio: "inherit", shell: process.platform === "win32" });
+    const keychain = step.command === "test:consumer" && process.platform === "darwin" &&
+      env.GITHUB_ACTIONS === "true";
+    if (keychain) {
+      execFileSync("bash", ["scripts/release/keychain.sh"], { env, stdio: "inherit" });
+    } else {
+      execFileSync("pnpm", step.command.split(" "), { env, stdio: "inherit", shell: process.platform === "win32" });
+    }
     if (step.command === "build") {
       execFileSync(process.execPath, ["scripts/release/pack.mjs"], { env, stdio: "inherit" });
       execFileSync(process.execPath, ["packages/cli/dist/index.js", "--version"], { env, stdio: "inherit" });
     }
     if (step.command === "test:consumer") {
-      report.artifacts = JSON.parse(readFileSync("target/consumer-report.json")).artifacts;
+      const consumer = JSON.parse(readFileSync("target/consumer-report.json"));
+      if (keychain && consumer.keychain !== "isolated macOS Keychain") {
+        throw new Error("Missing isolated macOS Keychain evidence");
+      }
+      console.log("Credential check", consumer.keychain);
+      report.artifacts = consumer.artifacts;
     }
     step.status = "passed";
   } finally {

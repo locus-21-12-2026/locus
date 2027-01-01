@@ -83,7 +83,7 @@ async function exercise(manager) {
   writeFileSync(join(cwd, "key"), randomBytes(32), { mode: 0o600 });
   writeFileSync(join(cwd, "package.json"), JSON.stringify({ private: true, dependencies: { "@locus/sdk": sdk.version } }));
   writeFileSync(join(cwd, ".npmrc"), `registry=${registry}\n@locus:registry=${registry}\naudit=false\nfund=false\nignore-scripts=true\n`);
-  const { env, vault } = consumerEnvironment(cwd, hostOnly);
+  const { env, vault } = consumerEnvironment(cwd, hostOnly && !process.argv.includes("--require-keychain"));
   report.keychain = process.platform !== "darwin" ? "unavailable backend" :
     vault ? "isolated macOS Keychain" : "skipped locally";
   const windows = process.platform === "win32";
