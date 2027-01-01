@@ -1,0 +1,29 @@
+name: Bug report
+description: Report a reproducible problem in Locus.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For vulnerabilities, [report privately](https://github.com/locus-21-12-2026/locus/security/advisories/new).
+        Use synthetic data. Remove keys, tokens, personal paths and vault contents.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include the Locus version or commit, OS, CPU architecture and relevant runtime versions.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Start from a disposable vault and include a minimal example.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual results
+      description: What did you expect and what happened? Include a sanitized error code if available.
+    validations:
+      required: true
