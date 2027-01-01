@@ -213,7 +213,9 @@ test("all five views render SDK data and follow live writes", () =>
     await visible(page, "Showing the first 128 KiB.");
     assert.ok((await page.locator("pre").textContent()).startsWith("large preview"));
     const [download] = await Promise.all([
-      page.waitForEvent("download"), page.getByRole("link", { name: "Download original" }).click(),
+      // The blob link starts a download. Wait for that event instead of a page navigation.
+      page.waitForEvent("download", { timeout: 30_000 }),
+      page.getByRole("link", { name: "Download original" }).click({ noWaitAfter: true }),
     ]);
     assert.ok(payload.equals(await readFile(await download.path())));
 
