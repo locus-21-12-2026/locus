@@ -1,5 +1,6 @@
 // Run from a clean, temporary consumer install against one encrypted WAL vault.
 import assert from "node:assert/strict";
+import { assertBehavior } from "./behavior.mjs";
 import { spawnSync } from "node:child_process";
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -194,7 +195,7 @@ async function run() {
     try {
       assert.deepEqual(await snapshot(reader, fixture), before);
       await reopened.sql.transaction(tx => tx.exec(insert, [6, "recovered"]));
-      assert.deepEqual(await reader.sql.query("SELECT label FROM ledger WHERE id=?", [6]), [{ label: "recovered" }]);
+      assertBehavior("commit succeeds after interrupted transaction", await reader.sql.query("SELECT label FROM ledger WHERE id=?", [6]), [{ label: "recovered" }]);
     } finally {
       await reader.close();
     }

@@ -1,5 +1,6 @@
 // Runs in each disposable consumer with the installed SDK and a fresh vault key.
 import assert from "node:assert/strict";
+import { assertBehavior } from "./behavior.mjs";
 import { readFileSync } from "node:fs";
 import { createLocus, LocusError } from "@locus/sdk";
 
@@ -146,7 +147,7 @@ await withVault(path, async text => split(text), async db => {
   assert.equal(await db.memory.delete(duplicate.id), false);
   const patch = { content: "pine", tags: ["tree"], metadata: {}, source: null, expiresAt: null };
   const short = await db.memory.update(original.id, patch);
-  assert.deepEqual(await db.memory.get(original.id), { ...short, ...patch, chunkCount: 1 });
+  assertBehavior("update persists replacement fields", await db.memory.get(original.id), { ...short, ...patch, chunkCount: 1 });
   await verify(db, [[original.id, "pine"], [duplicate.id, "cedar|fir", 1]], [...retired, [original.id, 0, "pine"]]);
   const longer = await db.memory.update(original.id, { content: "maple|oak|elm" });
   assert.equal(longer.chunkCount, 3);

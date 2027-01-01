@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { verifyAgent } from "../../tests/agents/contract.mjs";
 import { quality, queries, rankings, version } from "../../tests/consumer/retrieval-labels.mjs";
 import assert from "node:assert/strict";
+import { behaviorName, behaviors } from "./behaviors.mjs";
 import { required } from "./required.mjs";
 import { sdk, targets } from "./packages.mjs";
 
@@ -17,6 +18,7 @@ export const checks = [
   "OpenAI Agents SDK (offline)",
   ...["npm", "pnpm"].flatMap(manager =>
     ["clean", "TypeScript", "quickstart", "vault", "memory", "blobs", "sessions", "SQL", "audit", "playground", "frozen", "omitted"].map(name => manager + " " + name)),
+  ...["npm", "pnpm"].flatMap(manager => behaviors.map(item => behaviorName(manager, item))),
   ...adapters.map(provider => "offline embedder " + provider),
   "original missing dependency regression",
 ];
@@ -43,6 +45,7 @@ export function verifyMatrix(reports, commit, artifacts) {
   const pending = new Set(targets.flatMap(target => [20, 26].map(node => target + "/" + node)));
   for (const report of reports) {
     assert.equal(report.scope, "matrix");
+    assert.equal(report.model, "fixture-v1", "Expected offline fixtures");
     verifyRetrieval(report.retrieval);
     verifyAgent(report.agents);
     verifyAgent(report.langchain, "langchain");

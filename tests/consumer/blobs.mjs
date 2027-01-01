@@ -1,5 +1,6 @@
 // Standalone installed SDK. The consumer harness owns and removes this directory.
 import assert from "node:assert/strict";
+import { assertBehavior } from "./behavior.mjs";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -117,7 +118,7 @@ try {
     await assert.rejects(blobs.get(blobId), e => e instanceof LocusError && e.code === "BLOB_CORRUPTED");
   }
   writeFileSync(file(blobId), raw);
-  assert.deepEqual(await blobs.get(blobId), new Uint8Array(fixtures[3].data));
+  assertBehavior("restored blob returns original bytes", await blobs.get(blobId), new Uint8Array(fixtures[3].data));
   scan(path);
 } finally {
   await reopened.close();
