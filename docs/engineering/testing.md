@@ -52,8 +52,8 @@ Inspect `target/qualification.json` for host stages and `target/consumer-report.
 
 ## Packaged Electron app
 
-Use Node 24 for the test runner. On Linux install Xvfb, xauth and the desktop libraries needed by Chromium. Run `pnpm pack:release && pnpm test:electron`. The first run downloads the pinned Electron runtime. Run `pnpm exec install-electron` ahead of time for offline testing.
+Use Node 24 for the test runner. On Linux install Xvfb, xauth and the desktop libraries needed by Chromium. Run `pnpm pack:release && pnpm test:electron`. The first run downloads Electron 43, 44 and 45 at the versions pinned in [package.json](../../package.json). Run `node scripts/release/electron.mjs --install-only` ahead of time for offline testing.
 
-The [runner](../../scripts/release/electron.mjs) builds an unsigned app from the SDK and host addon tarballs. It launches the app twice with a disposable profile. The first process writes a memory to a SQLCipher vault. The second rejects a wrong key and reads the same record with the original key. Linux uses Xvfb and disables the Chromium sandbox only for this windowless fixture. The host suite requires both launches on PRs and the release producer requires the same check before promotion.
+The [runner](../../scripts/release/electron.mjs) builds an unsigned app from the SDK and host addon tarballs. It launches the app twice per Electron version with a separate disposable profile for each version. The first process writes a memory to a SQLCipher vault. The second rejects a wrong key and reads the same record with the original key. Linux uses Xvfb and disables the Chromium sandbox only for this windowless fixture. The host suite requires both launches on PRs and the release producer requires the same check before promotion.
 
 For your app, keep `@locus/sdk` and its platform-specific optional dependency in the packaged dependencies. Import the SDK from the main process. With electron-builder, set `"asarUnpack": ["**/*.node"]` so the binary ships under `app.asar.unpacked`. Store the vault in a writable location such as `app.getPath("userData")`. The fixture's temporary key file is for testing only.

@@ -14,6 +14,12 @@ importers:
       electron:
         specifier: 45.8.3
         version: 45.8.3
+      electron43:
+        specifier: npm:electron@43.10.1
+        version: electron@43.10.1
+      electron44:
+        specifier: npm:electron@44.13.4
+        version: electron@44.13.4
 
   examples/langchain:
     devDependencies:
@@ -1129,6 +1135,16 @@ packages:
 
   electron-to-chromium@1.5.513:
     resolution: {integrity: sha512-JVZ/CPo464h3W7kSoNzxEa4ddkBcHN+7g7Fb0TggXL/pWBDrAVqs01AH3eYrvUIsRxARl05Y2C42QYVVqFgYvA==}
+
+  electron@43.10.1:
+    resolution: {integrity: sha512-RyI3dw/xfzVhgpJlS4z8e4Hj3Hua5qw04/Xs/r+1mjWKmsF9mS5FXt1RL4slm1hSSALjKNy4GWuQ5CemfEbWBw==}
+    engines: {node: '>= 22.12.0'}
+    hasBin: true
+
+  electron@44.13.4:
+    resolution: {integrity: sha512-jn4JuwIxLxWGrQmQiTuXg5JB4tcQGhPvwW0yZ0gg13es1+9j3aeWYBqu+/R/bvjrmA4JaKXxXjw/GN7yRv7n0A==}
+    engines: {node: '>= 22.12.0'}
+    hasBin: true
 
   electron@45.8.3:
     resolution: {integrity: sha512-Vw6IddBVwV6xCBpdLPOl7aPUUhLI7ZWbA7733YU1TXKj16d2tJ+5/6IsRA9K37Y9JtHNDE7NRn6ufcHYH8KrtA==}
@@ -3060,6 +3076,22 @@ snapshots:
     optional: true
 
   electron-to-chromium@1.5.513: {}
+
+  electron@43.10.1:
+    dependencies:
+      '@electron-internal/extract-zip': 1.0.11
+      '@electron/get': 5.1.1
+      '@types/node': 24.19.5
+    transitivePeerDependencies:
+      - supports-color
+
+  electron@44.13.4:
+    dependencies:
+      '@electron-internal/extract-zip': 1.0.11
+      '@electron/get': 5.1.1
+      '@types/node': 24.19.5
+    transitivePeerDependencies:
+      - supports-color
 
   electron@45.8.3:
     dependencies:
