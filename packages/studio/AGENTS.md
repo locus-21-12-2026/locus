@@ -9,4 +9,4 @@ Studio is a development tool served by the [CLI](../cli/AGENTS.md). Keep the pro
 - Resume audit streams with the entire `generation:rowId` cursor. On `reset`, clear both the cursor and displayed rows before accepting events from the new vault.
 - In search results, keep FTS5 rank, vector distance or rank and the final fused score distinguishable. Check keyboard navigation and accessible labels when changing controls.
 
-Run `pnpm build`, then `pnpm test:studio` and `pnpm --filter @locus/studio test:browser`. For component changes, run `pnpm --filter @locus/studio test:stories` and inspect visual differences before updating baselines.
+Run `pnpm build`, then `pnpm test:studio` and `pnpm --filter @locus/studio test:browser`. For component changes, run `pnpm --filter @locus/studio test:stories` and `pnpm --filter @locus/studio test:visual` (Bash and Linux AMD64 Docker). Inspect visual differences before updating baselines.

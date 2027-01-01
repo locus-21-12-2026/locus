@@ -10,6 +10,7 @@
     "test:browser": "node --test browser/*.test.mjs",
     "storybook": "storybook dev --host 127.0.0.1 --no-open --disable-telemetry -p 6006",
     "build:stories": "tsc -p stories && storybook build --disable-telemetry -o ../../target/storybook",
+    "test:visual": "pnpm build:stories && bash stories/visual.sh",
     "test:stories": "pnpm build:stories && vitest run --config stories/vitest.config.mjs"
   },
   "dependencies": {

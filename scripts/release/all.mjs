@@ -8,8 +8,7 @@ import { sdk } from "./packages.mjs";
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
   !/^(OPENAI|ANTHROPIC|GOOGLE|GEMINI|OLLAMA|LOCUS|LANGCHAIN|LANGSMITH|AZURE|HF|HUGGINGFACE)_/i.test(key)));
 // Qualification never writes new visual baselines.
-delete env.UPDATE_STORIES;
-env.STORYBOOK_HOST_CHECK = "1";
+delete env.STUDIO_PIXELS;
 const report = {
   version: sdk.version, commit: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
   node: process.version, target: process.platform + "-" + process.arch,

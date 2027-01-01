@@ -15,7 +15,8 @@ Install the [local toolchain](repo-and-build.md#local-toolchain-prerequisites) a
 | Check a packaged agent | `pnpm test:agents`, `pnpm test:langchain` or `pnpm test:openai-agents` | Freshly packed SDK, deterministic tools and checkpoint recovery |
 | Run host qualification | `pnpm test:all` | [Required stages](../../scripts/release/required.mjs), including Chrome, acceptance, stress and packaged consumers |
 | Verify Linux locally on Apple Silicon | `pnpm test:linux` | [OrbStack](repo-and-build.md#local-linux-checks-with-orbstack) tests the committed SHA on emulated x64. Run one at a time and verify container cleanup. |
-| Check Studio screenshots and accessibility | `pnpm --filter @locus/studio test:stories` | Required [Storybook checks](local-studio-and-cli.md#local-component-tests). Review visual differences before updating baselines. |
+| Check Studio layout and accessibility | `pnpm --filter @locus/studio test:stories` | Required [Storybook checks](local-studio-and-cli.md#local-component-tests). |
+| Compare Studio pixels | `pnpm --filter @locus/studio test:visual` | Required on Linux CI. Use Bash and Docker with Linux AMD64 support and review differences before updating baselines. |
 
 ## Where to add a regression
 

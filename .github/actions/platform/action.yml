@@ -52,4 +52,8 @@ runs:
         perl -MLocale::Maketext::Simple -e 'die unless $^O eq "MSWin32"'
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         pnpm test:all
+    - name: Compare Studio screenshots in pinned Chromium
+      if: runner.os == 'Linux'
+      shell: bash
+      run: pnpm --filter @locus/studio test:visual
     - uses: ./.github/actions/package-runtimes
