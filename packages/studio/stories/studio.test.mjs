@@ -10,13 +10,14 @@ const root = "../../target/storybook";
 const baselines = "stories/baselines";
 const failures = "../../target/studio-diffs";
 const axe = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
-const update = process.env.UPDATE_STORIES === "1";
-let server, browserServer, browser, origin, comparePixels;
+const pixels = process.env.STUDIO_PIXELS;
+let server, browserServer, browser, origin;
 
 beforeAll(async () => {
   server = await preview({ configFile: false, build: { outDir: root }, preview: { host: "127.0.0.1", port: 0 } });
   origin = server.resolvedUrls.local[0];
-  browserServer = await chromium.launchServer({ channel: "chrome", host: "127.0.0.1" });
+  const channel = pixels || process.env.STUDIO_HEADLESS_SHELL === "true" ? undefined : "chrome";
+  browserServer = await chromium.launchServer({ channel, host: "127.0.0.1" });
   // Chrome helpers can inherit pipes on macOS. Playwright waits for the
   // child's close event, which follows exit only once every pipe closes.
   const chrome = browserServer.process();
@@ -24,11 +25,12 @@ beforeAll(async () => {
     for (const pipe of chrome.stdio) pipe?.destroy();
   });
   browser = await chromium.connect(browserServer.wsEndpoint());
-  // The checked-in PNGs depend on macOS fonts and the exact Chrome build.
-  comparePixels = process.env.STORYBOOK_HOST_CHECK !== "1" ||
-    (process.platform === "darwin" && process.arch === "arm64" && browser.version() === "159.0.8154.113");
-  if (!comparePixels) console.log("Different rendering environment. Checking layout, accessibility, interactions and diff control only.");
-  if (update) mkdirSync(baselines, { recursive: true });
+  if (pixels) {
+    expect(["compare", "update"]).toContain(pixels);
+    expect(process.platform + "-" + process.arch).toBe("linux-x64");
+    expect(browser.version()).toBe("143.0.7499.4");
+    console.log("Studio pixels:", pixels, browser.version());
+  }
 });
 
 afterAll(async () => {
@@ -47,16 +49,18 @@ function compare(reference, actual, name, directory = failures) {
   const expected = PNG.sync.read(reference);
   const image = PNG.sync.read(actual);
   const { width, height } = expected;
+  let reason = `expected ${width}×${height}, received ${image.width}×${image.height}`;
   if (image.width === width && image.height === height) {
     const diff = new PNG({ width, height });
     const changed = pixelmatch(expected.data, image.data, diff.data, width, height, { threshold: 0.1 });
     if (!changed) return;
+    reason = changed + " pixels changed";
     mkdirSync(directory, { recursive: true });
     writeFileSync(directory + "/" + name + "-diff.png", PNG.sync.write(diff));
   }
   mkdirSync(directory, { recursive: true });
   writeFileSync(directory + "/" + name + "-actual.png", actual);
-  throw new Error("Visual change in " + name + ". Review " + directory);
+  throw new Error("Visual change in " + name + " (" + reason + "). Review " + directory);
 }
 
 const stories = {
@@ -161,17 +165,18 @@ for (const width of [390, 1440]) {
         const capture = () => main.screenshot({ animations: "disabled", caret: "hide" });
         const actual = await capture();
         const path = baselines + "/" + name + ".png";
-        if (update) writeFileSync(path, actual);
-        else if (comparePixels) compare(readFileSync(path), actual, name);
+        if (pixels === "update") writeFileSync(path, actual);
+        else if (pixels === "compare") compare(readFileSync(path), actual, name);
         else {
           const reference = PNG.sync.read(readFileSync(path));
           expect(PNG.sync.read(actual).width).toBe(reference.width);
         }
         if (name === "resource-thresholds-390") {
-          // Positive control uses a fresh capture, never changes the approved file.
+          // Exercise the same comparison against the approved PNG in the pinned run.
+          const reference = pixels === "compare" ? readFileSync(path) : actual;
           await main.evaluate(node => { node.style.background = "white"; });
           const changed = await capture();
-          expect(() => compare(actual, changed, name, "../../target/studio-control")).toThrow(/Visual change/);
+          expect(() => compare(reference, changed, name, "../../target/studio-control")).toThrow(/pixels changed/);
           await main.evaluate(node => { node.style.removeProperty("background"); });
         }
         await interact(page, story);

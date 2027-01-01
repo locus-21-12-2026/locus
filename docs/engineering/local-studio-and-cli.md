@@ -78,19 +78,22 @@ Even during local development, a malicious website in the user's browser must no
 
 ## Local component tests
 
-Run `pnpm install --frozen-lockfile` at the repository root. With Google Chrome installed, use these commands from the same directory.
+Run `pnpm install --frozen-lockfile` at the repository root. Use these commands from the same directory. Host browser tests need Chrome. The pixel check needs Bash and Docker with Linux AMD64 support.
 
 | Command | Purpose |
 | --- | --- |
 | `pnpm --filter @locus/studio storybook` | Open the printed loopback address on port 6006 to explore the [stories](../../packages/studio/stories/Studio.stories.tsx). |
 | `pnpm --filter @locus/studio test:stories` | Build to `target/storybook` and run Vitest, Playwright and axe against the isolated story frames. |
+| `pnpm --filter @locus/studio test:visual` | Build Storybook and compare all 16 screenshots in the same container as the required Linux CI job. |
 | `pnpm build && pnpm --filter @locus/studio test:browser` | Run the separate end-to-end tests against the production Studio build and a disposable vault. |
 
 The [fixture module](../../packages/studio/stories/fixtures.ts) replaces the API in Storybook. The browser checks reject API and external requests. No session cookie, vault key or running CLI is needed. The tests exercise resource meters at 89%, 90% and 125%, empty and unavailable vaults, loading, scrollable SQL results, keyword-only search, text and JSON previews, fork navigation and a disconnected audit stream. Axe checks the rendered main region against WCAG 2.0 and 2.1 A/AA rules. These automated checks complement manual keyboard and screen reader review.
 
-**Reviewing screenshots.** The [baselines](../../packages/studio/stories/baselines) use Chrome 159.0.8154.113 on macOS ARM64, 390 and 1440 CSS pixels wide, en-US and UTC. Only the SQL stopwatch is normalized. On a mismatch compare the baseline with the actual image under `target/studio-diffs`. Same-size images also produce a highlighted diff. The suite deliberately changes one background and requires a diff under `target/studio-control`. Browser versions and OS fonts can change rasterization, so check the environment before approving changes.
+**Reviewing screenshots.** The [renderer](../../packages/studio/stories/Dockerfile) pins Playwright 1.57.0, Chromium headless shell 143.0.7499.4 and Ubuntu Noble fonts by image digest. Docker downloads dependencies on the first build and renders offline. The [baselines](../../packages/studio/stories/baselines) use widths of 390 and 1440 CSS pixels, en-US and UTC. Only the SQL stopwatch is normalized. A size mismatch or any pixel difference reported by pixelmatch at threshold 0.1 fails the check. Compare the actual PNG in `target/studio-diffs` with the baseline. Same-size images also produce a highlighted diff.
 
-After reviewing an intentional design change, run `UPDATE_STORIES=1 pnpm --filter @locus/studio test:stories` in a POSIX shell. Inspect the changed PNGs in `packages/studio/stories/baselines` at both widths, keep only approved changes, then rerun without the variable. The full host suite runs Storybook interactions, accessibility, layout and the diff control on every platform. It compares exact pixels only on the matching macOS ARM64 and Chrome version. Other environments check screenshot widths against the reference. The standalone command still compares all pixels. Production builds use the Vite entry point in `src` and never copy the Storybook output.
+The suite changes one background to white and requires a pixel mismatch in `target/studio-control`. To verify the failure manually, temporarily change the main background in [Studio.stories.tsx](../../packages/studio/stories/Studio.stories.tsx), run `pnpm --filter @locus/studio test:visual` and restore the color before rerunning. Host checks (`test:stories` and `test:all`) cover interactions, accessibility, layout, screenshot widths and the background control. Run `test:visual` for baseline pixel comparisons.
+
+After reviewing an intentional design or renderer change, run `pnpm --filter @locus/studio test:visual --update`. Only this mode mounts baselines writable. Inspect the changed PNGs at both widths and rerun without `--update`. Production builds use the Vite entry point in `src` and never copy the Storybook output.
 
 ## Implementation Notes
 
