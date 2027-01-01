@@ -146,6 +146,19 @@ rustup target add aarch64-apple-ios
 bash scripts/check-ios.sh
 ```
 
+#### iOS Simulator tests
+
+A separate advisory job executes the core library tests matching `encrypted_` on an Apple Silicon iPhone simulator. They exercise encrypted vault reopening, wrong keys, WAL migrations, file storage, full-text and vector search. The job checks for successful smoke and vault lifecycle tests so an empty selection fails. The device link check above still targets physical hardware.
+
+On Apple Silicon, install an iOS Simulator runtime in Xcode and use the same prerequisites as the device check. From the repository root run
+
+```sh
+rustup target add aarch64-apple-ios-sim
+bash scripts/test-ios-simulator.sh
+```
+
+The [runner](../../scripts/test-ios-simulator.sh) creates a temporary iPhone, waits for boot, runs the test executable with `simctl spawn` and deletes the temporary device on exit. These tests cover the Rust engine only. They do not validate app sandbox permissions or physical device performance.
+
 ### Release qualification and evidence
 
 Run `pnpm test:all` with Chrome installed to execute the [host suite](../../scripts/release/required.mjs). Hosted checks do not publish packages.
