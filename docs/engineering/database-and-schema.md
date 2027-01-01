@@ -288,7 +288,7 @@ Run `pnpm test:rust`, then `pnpm pack:release && pnpm test:consumer`. Local macO
 | --- | --- | --- | --- |
 | SQLCipher and credential recovery | Rust `db::conn`, `keychain` and packaged `vault.mjs` | Wrong credentials leave database and live WAL bytes intact. Correct credentials recover data. The plaintext control trips the scanner. | Storage |
 | Schema recovery | Rust `tests/vault_lifecycle.rs` | Unversioned data survives v1. An interrupted test-only upgrade rolls back and replays once, preserving user indexes, identity, logical clocks and tombstones. | Storage |
-| Default SDK encryption | Packaged `vault.mjs` and `scripts/release.test.mjs` | Every Node 20 and 26 report must pass both npm and pnpm vault checks. Both Mac architectures require `isolated macOS Keychain` and verified read-only and writable reopen. Linux and Windows require `unavailable backend` and confirmation that both open modes reject default credentials without creating a database. | SDK |
+| Default SDK encryption | Packaged `vault.mjs` and `scripts/release.test.mjs` | Every Node 20, 22 and 26 report must pass both npm and pnpm vault checks. Both Mac architectures require `isolated macOS Keychain` and verified read-only and writable reopen. Linux and Windows require `unavailable backend` and confirmation that both open modes reject default credentials without creating a database. | SDK |
 
 ## Open Decisions
 

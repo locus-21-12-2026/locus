@@ -1,5 +1,5 @@
 name: Packaged SDK compatibility
-description: Verify the same archives produced by the Node 24 suite on Node 20 and 26
+description: Verify the same archives produced by the Node 24 suite on Node 20, 22 and 26
 runs:
   using: composite
   steps:
@@ -9,6 +9,12 @@ runs:
     - name: Packaged SDK on Node 20
       shell: bash
       run: node scripts/release/consumer.mjs --host-only --runtime=20
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 22
+    - name: Packaged SDK on Node 22
+      shell: bash
+      run: node scripts/release/consumer.mjs --host-only --runtime=22
     - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
       with:
         node-version: 26

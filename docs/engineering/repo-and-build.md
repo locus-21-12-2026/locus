@@ -126,7 +126,7 @@ If the first call throws `NATIVE_LOAD_ERROR`, check the package named in the mes
 
 On Apple Silicon, start OrbStack and run `pnpm test:linux` from a trusted checkout. Docker uses the `orbstack` context. The first run downloads a Debian x64 build image, Rust, Node, Chromium and locked dependencies. The container receives the committed HEAD tree only. Commit changes before testing. No host directories or GitHub credentials are mounted. The `locus-linux-tools` image and `locus-linux-cache-v1` volume persist between runs. Run one check at a time and use only trusted branches with the shared cache.
 
-Setup caches the minimum Rust toolchain in the shared volume. Tests run without external networking. The minimum Rust check uses a separate build directory. Node 24 runs `pnpm test:all` with Debian Chromium at Playwright's Chrome path. Node 20 and 26 repeat standalone consumer checks on the same packages. Review `target/linux/<sha>/run.log`, `results.json` and `summary.md`. These local results use emulation and cannot qualify a native release. Timing and memory measurements can differ from native Linux.
+Setup caches the minimum Rust toolchain in the shared volume. Tests run without external networking. The minimum Rust check uses a separate build directory. Node 24 runs `pnpm test:all` with Debian Chromium at Playwright's Chrome path. Node 20, 22 and 26 repeat standalone consumer checks on the same packages. Review `target/linux/<sha>/run.log`, `results.json` and `summary.md`. These local results use emulation and cannot qualify a native release. Timing and memory measurements can differ from native Linux.
 
 Run one suite per Mac. Before starting, check for an active run and wait if needed. If runs overlap, rerun them serially on the current head. After success, failure, timeout or cancellation, verify cleanup with `docker --context orbstack ps -a` and `docker --context orbstack volume ls`. Remove only containers and temporary volumes owned by this run. Preserve the image, shared cache and unrelated workloads. Never use global prune.
 
@@ -134,7 +134,7 @@ If a separate local report is requested, run `pnpm test:linux --pr 123` with the
 
 ### Continuous integration
 
-[Source checks](../../.github/workflows/checks.yml) run on pull requests and pushes to main. GitHub-hosted macOS ARM64, macOS Intel x64, Windows x64 and Linux x64 run the full suite on Node 24 and test the packaged SDK on Node 20 and 26. The Intel job uses `macos-26-intel` and verifies that Node reports `darwin-x64`. Linux also verifies the minimum Rust toolchain. The PR checks gate requires all four host jobs.
+[Source checks](../../.github/workflows/checks.yml) run on pull requests and pushes to main. GitHub-hosted macOS ARM64, macOS Intel x64, Windows x64 and Linux x64 run the full suite on Node 24 and test the packaged SDK on Node 20, 22 and 26. The Intel job uses `macos-26-intel` and verifies that Node reports `darwin-x64`. Linux also verifies the minimum Rust toolchain. The PR checks gate requires all four host jobs.
 
 On Intel macOS CI, the Studio browser suite runs with the Chromium headless shell pinned by Playwright. The system Chrome download stalled on that runner. To reproduce, run `pnpm --filter @locus/studio exec playwright-core install --only-shell chromium` after installing dependencies, then `pnpm build` and `STUDIO_HEADLESS_SHELL=true pnpm --filter @locus/studio test:browser`. Storybook continues to use system Chrome.
 

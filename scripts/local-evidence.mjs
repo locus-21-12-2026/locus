@@ -37,7 +37,7 @@ export function verifyMac(sha, mac, consumer) {
 
 export function declaration(sha, mac, consumer, linux, linuxSummary, extra) {
   verifyMac(sha, mac, consumer);
-  for (const major of [20, 26]) verifyConsumer(mac, extra[major], major);
+  for (const major of [20, 22, 26]) verifyConsumer(mac, extra[major], major);
   linuxDeclaration(sha, linux, linuxSummary);
   return `<!-- locus-local-v1 full-msrv ${sha} -->`;
 }
@@ -60,6 +60,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const text = readFileSync("target/" + dir + "/summary.md", "utf8");
     console.log(process.argv[2] === "--linux" ? linuxDeclaration(sha, linux, text) :
       declaration(sha, json("qualification"), json("consumer-report"), linux, text,
-        { 20: json("consumer-node20-report"), 26: json("consumer-node26-report") }));
+        { 20: json("consumer-node20-report"), 22: json("consumer-node22-report"), 26: json("consumer-node26-report") }));
   }
 }

@@ -33,7 +33,7 @@ export function summary(reports, sha, success, suite = "all") {
     add(24, "Full suite", producer?.commit === sha && producer.target === "linux-x64" &&
       producer.node.startsWith("v24.") && producer.artifacts?.length === 2,
       producer?.steps, required, "command");
-    for (const major of [20, 24, 26]) {
+    for (const major of [20, 22, 24, 26]) {
       const report = reports["node" + major];
       add(major, "Packaged SDK", report?.commit === sha &&
         report.target === "linux-x64-gnu" && report.scope === "host" && report.node.startsWith("v" + major + ".") &&

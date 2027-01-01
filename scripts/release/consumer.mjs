@@ -27,7 +27,7 @@ const { checkTypes, compiler } = replayOnly ? {} : await import("../../tests/con
 // Additional host probes retain the primary Node 24 report.
 const runtime = process.argv.find(arg => arg.startsWith("--runtime="))?.slice("--runtime=".length);
 if (runtime !== undefined) {
-  assert.ok(hostOnly && !replayOnly && ["20", "26"].includes(runtime));
+  assert.ok(hostOnly && !replayOnly && ["20", "22", "26"].includes(runtime));
   assert.equal(process.versions.node.split(".")[0], runtime);
 }
 const report = {

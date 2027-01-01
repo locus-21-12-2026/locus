@@ -15,7 +15,7 @@ function fixture() {
     commit: "head", target: "linux-x64", node: "v24.0.0", artifacts,
     steps: required.map(command => ({ command, status: "passed" })),
   } };
-  for (const major of [20, 24, 26]) {
+  for (const major of [20, 22, 24, 26]) {
     reports["node" + major] = {
       commit: "head", target: "linux-x64-gnu", scope: "host", node: "v" + major + ".0.0",
       artifacts, checks: checks.map(name => ({ name, status: "passed" })),
@@ -39,6 +39,7 @@ test("Linux PR summary requires complete same-commit and same-archive results", 
     r => { r.msrv.status = "failed"; },
     r => { r.msrv.version = "invalid"; },
     r => delete r.node20,
+    r => delete r.node22,
     r => { r.node26.node = "v24.0.0"; },
     r => { r.node24.artifacts = []; },
     r => { r.node20.commit = "stale"; },
@@ -139,7 +140,7 @@ test("local declaration binds complete macOS and OrbStack results to the same he
   for (const report of Object.values(linux)) report.commit = sha;
   const mac = { ...structuredClone(linux.qualification), target: "darwin-arm64" };
   const consumer = { ...structuredClone(linux.node24), target: mac.target };
-  const extra = { 20: { ...consumer, node: "v20.0.0" }, 26: { ...consumer, node: "v26.0.0" } };
+  const extra = { 20: { ...consumer, node: "v20.0.0" }, 22: { ...consumer, node: "v22.0.0" }, 26: { ...consumer, node: "v26.0.0" } };
   const text = summary(linux, sha, true).text;
   assert.equal(linuxDeclaration(sha, linux, text), `<!-- locus-local-v1 linux-msrv ${sha} -->`);
   assert.throws(() => linuxDeclaration("2".repeat(40), linux, text));
@@ -149,6 +150,7 @@ test("local declaration binds complete macOS and OrbStack results to the same he
   assert.equal(declaration(sha, mac, consumer, linux, text, extra), `<!-- locus-local-v1 full-msrv ${sha} -->`);
   for (const change of [
     r => delete r.extra[20],
+    r => delete r.extra[22],
     r => { r.extra[26].commit = "stale"; },
     r => { r.extra[20].node = "v24.0.0"; },
     r => { r.extra[26].artifacts = []; },
