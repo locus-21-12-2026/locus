@@ -138,9 +138,9 @@ If a separate local report is requested, run `pnpm test:linux --pr 123` with the
 
 | When | Responsibility |
 | --- | --- |
-| Pull request to main | Require **PR checks** on the proposed merge. Early diagnostics, each desktop runner and the host matrix must succeed. Missing, skipped, cancelled and failed results block the gate. |
+| Pull request to main | Require **PR checks** on the proposed merge. Early diagnostics, the dependency scan, each desktop runner and the host matrix must succeed. Missing, skipped, cancelled and failed results block the gate. |
 | Push to main | Repeat the same checks on the integrated commit. Investigate failures against that commit before release. |
-| Scheduled | No schedule is configured. Any periodic probes are supplemental and cannot satisfy the PR or release requirements. |
+| Scheduled | Scan main daily at 05:23 UTC for newly disclosed dependency advisories. Scheduled runs cannot satisfy PR or release requirements. |
 | Release | [Qualification](../../scripts/release/qualify.mjs) independently checks the Linux producer and native consumer reports for the exact commit and archives across every target and packaged Node version. Source checks do not publish packages. |
 
 Linux x64, Windows x64 and both macOS architectures (ARM64 and Intel x64) run the full suite on Node 24, including the [packaged Electron app](testing.md#packaged-electron-app) on Electron 43, 44 and 45. Each host reuses its archives on Node 20, 22 and 26. Linux also checks minimum Rust and Studio pixels. Both Macs require an isolated Keychain during the Node 24 consumer test. The two advisory iOS jobs report their own outcomes in the run summary and do not delay the desktop gate.
@@ -153,6 +153,24 @@ The pnpm store cache still requires a frozen install. Only successful main build
 To verify branch protection, run `gh api repos/{owner}/{repo}/rules/branches/main --jq '.[] | select(.type == "required_status_checks") | .parameters.required_status_checks'` from the repository. Confirm that GitHub Actions supplies the required `PR checks` context before renaming the gate or changing the ruleset.
 
 On Intel macOS CI, the Studio browser suite runs with the Chromium headless shell pinned by Playwright. The system Chrome download stalled on that runner. To reproduce, run `pnpm --filter @locus/studio exec playwright-core install --only-shell chromium` after installing dependencies, then `pnpm build` and `STUDIO_HEADLESS_SHELL=true pnpm --filter @locus/studio test:browser`. Storybook continues to use system Chrome.
+
+#### Dependency advisories
+
+The [dependency scan](../../.github/workflows/advisories.yml) sends the names, ecosystems and versions of all registry entries in both lockfiles to the [OSV batch API](https://google.github.io/osv.dev/post-v1-querybatch/). This includes transitive, optional, development and platform-specific packages. Run `node scripts/check-advisories.mjs` from the installed workspace with Node 24 and Python 3.11+ on PATH as `python3`. Run `node --test scripts/check-advisories.test.mjs` for offline fixtures.
+
+**Every matching advisory blocks, including low and unrated findings.** Each batch includes known affected versions of the npm package `lodash` and the Rust crate `time` as positive controls. A failed request, missing control, incomplete page or invalid response also blocks. Retry the job after service recovery. Exceptions cannot waive service failures.
+
+The PR author owns new findings. The release maintainer checks scheduled failures, assigns Rust findings to core maintainers and npm findings to the affected workspace maintainer, and verifies the fix with another scan. Follow [security reporting](../../SECURITY.md) for sensitive details.
+
+Prefer updating the dependency. If an update must wait, a maintainer reviews a scoped entry in the `exceptions` array of [the policy](../../scripts/advisory-policy.json). Record the exact OSV ID, ecosystem, package, locked version, responsible owner, reason and removal deadline. For example, a synthetic entry looks like this.
+
+```json
+{"id":"GHSA-example","ecosystem":"npm","name":"example","version":"1.0.0","owner":"studio maintainer","reason":"Test fixture only, remove on upgrade","expires":"2027-02-01"}
+```
+
+The owner removes the entry with the fix. Expiry starts at 00:00 UTC on the stated date and blocks even when the package disappears. Each additional ID or version needs separate review.
+
+**Bundled native code needs manual review.** Registry advisories can miss upstream C libraries. Core maintainers check upstream security notices weekly, before release and whenever a wrapper changes. Compare the actual bundled source versions with upstream advisories and record the versions, sources checked and disposition in the release or PR review. Check SQLCipher and its SQLite base in `libsqlite3-sys`, OpenSSL in `openssl-src`, sqlite-vec, Zstandard in `zstd-sys` and BLAKE3 native code. Inspect new native build dependencies for bundled sources and add their crates to `native` in the policy. A changed, missing or additional version of a listed crate blocks CI until the inventory is reviewed and updated.
 
 #### iOS device link check
 

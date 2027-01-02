@@ -47,7 +47,12 @@ test("PRs and main require the complete desktop matrix independently of advisory
   reduced.strategy.matrix.os.pop();
   assert.throws(() => checkMatrix(reduced), /Required desktop runners/);
   assert.equal(gate.name, "PR checks");
-  assert.deepEqual(gate.needs, ["host", "quick"]);
+  assert.deepEqual(gate.needs, ["host", "quick", "advisories"]);
+  assert.deepEqual(workflow.jobs.advisories, { uses: "./.github/workflows/advisories.yml" });
+  assert.equal(gate.steps.at(-2).run, 'test "${{ needs.advisories.result }}" = success');
+  const scan = read("workflows/advisories.yml");
+  assert.ok("workflow_call" in scan.on && scan.on.schedule.length);
+  assert.equal(scan.jobs.scan.steps.at(-1).run, "node scripts/check-advisories.mjs");
   assert.equal(gate.if, "always()");
   assert.ok(!gate["continue-on-error"]);
   assert.deepEqual(gate.steps.at(-1), {

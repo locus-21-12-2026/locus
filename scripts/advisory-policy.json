@@ -1,0 +1,10 @@
+{
+  "native": {
+    "libsqlite3-sys": "0.30.1",
+    "openssl-src": "400.1.0+4.1.0",
+    "sqlite-vec": "0.1.9",
+    "zstd-sys": "2.2.0+zstd.1.6.0",
+    "blake3": "1.8.9"
+  },
+  "exceptions": []
+}

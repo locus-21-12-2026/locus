@@ -19,7 +19,8 @@ export function measure(run, jobs, docs) {
   const quick = jobs.find(job => job.name === "Early diagnostics");
   const runners = jobs.filter(job => job.name.startsWith("host ("));
   const expected = Object.keys(hosts).map(os => "host (" + os + ")");
-  const parallel = quick ? [...runners, quick] : runners;
+  const scan = jobs.find(job => job.name === "advisories / scan");
+  const parallel = [...runners, quick, scan].filter(Boolean);
   if (gate?.conclusion !== "success" || parallel.some(job => job.conclusion !== "success") ||
       runners.length !== expected.length || !expected.every(name => runners.some(job => job.name === name))) {
     return { ...row, excluded: "different or incomplete matrix" };

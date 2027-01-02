@@ -33,3 +33,9 @@ test("exclude incomplete matrices, docs, failures, cancellations and retries", (
   for (let elapsed = 20; elapsed > 0; elapsed--) rows.push({ elapsed, runnerSeconds: 30 });
   assert.deepEqual(summarize(rows), { n: 20, median: 10.5, p90: 18, runnerMinutes: 10 });
 });
+
+test("a required dependency scan can be the final gate prerequisite", () => {
+  const row = measure(run, [...jobs, job("advisories / scan", 3, 39)], false);
+  assert.equal(row.slowest, "advisories / scan");
+  assert.equal(row.gateQueue, 1);
+});

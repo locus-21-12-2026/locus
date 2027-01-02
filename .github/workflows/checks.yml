@@ -89,15 +89,19 @@ jobs:
           bash scripts/test-ios-simulator.sh
       - if: always()
         run: echo "Advisory · iOS Simulator core tests · ${{ steps.probe.outcome }}" >> "$GITHUB_STEP_SUMMARY"
+  advisories:
+    uses: ./.github/workflows/advisories.yml
   gate:
     name: PR checks
-    needs: [host, quick]
+    needs: [host, quick, advisories]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - name: Require a complete dependency scan
+        run: test "${{ needs.advisories.result }}" = success
       - run: node scripts/check-matrix.mjs
         env:
           QUICK_RESULT: ${{ needs.quick.result }}
