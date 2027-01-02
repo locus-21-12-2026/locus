@@ -6,8 +6,25 @@ on:
     branches: [main]
 permissions:
   contents: read
+concurrency:
+  group: source-checks-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  quick:
+    name: Early diagnostics
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - run: node scripts/check-docs.mjs
+      - run: node --test scripts/test-discovery.test.mjs
   host:
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target/ci-cargo
     strategy:
       fail-fast: false
       matrix:
@@ -76,7 +93,7 @@ jobs:
     uses: ./.github/workflows/advisories.yml
   gate:
     name: PR checks
-    needs: [host, advisories]
+    needs: [host, quick, advisories]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -87,4 +104,5 @@ jobs:
         run: test "${{ needs.advisories.result }}" = success
       - run: node scripts/check-matrix.mjs
         env:
+          QUICK_RESULT: ${{ needs.quick.result }}
           HOST_RESULTS: ${{ toJSON(needs.host) }}

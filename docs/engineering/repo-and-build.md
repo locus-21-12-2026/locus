@@ -138,12 +138,17 @@ If a separate local report is requested, run `pnpm test:linux --pr 123` with the
 
 | When | Responsibility |
 | --- | --- |
-| Pull request to main | Require **PR checks** on the proposed merge. Each desktop runner must report success and both the host matrix and dependency scan must succeed. Missing, skipped, cancelled and failed results block the gate. |
+| Pull request to main | Require **PR checks** on the proposed merge. Early diagnostics, the dependency scan, each desktop runner and the host matrix must succeed. Missing, skipped, cancelled and failed results block the gate. |
 | Push to main | Repeat the same checks on the integrated commit. Investigate failures against that commit before release. |
 | Scheduled | Scan main daily at 05:23 UTC for newly disclosed dependency advisories. Scheduled runs cannot satisfy PR or release requirements. |
 | Release | [Qualification](../../scripts/release/qualify.mjs) independently checks the Linux producer and native consumer reports for the exact commit and archives across every target and packaged Node version. Source checks do not publish packages. |
 
 Linux x64, Windows x64 and both macOS architectures (ARM64 and Intel x64) run the full suite on Node 24, including the [packaged Electron app](testing.md#packaged-electron-app) on Electron 43, 44 and 45. Each host reuses its archives on Node 20, 22 and 26. Linux also checks minimum Rust and Studio pixels. Both Macs require an isolated Keychain during the Node 24 consumer test. The two advisory iOS jobs report their own outcomes in the run summary and do not delay the desktop gate.
+
+Early diagnostics runs documentation and test discovery checks alongside the hosts without installing dependencies. Each host still runs both checks. A new PR revision cancels superseded work for that PR. Main runs have distinct concurrency groups.
+
+The pnpm store cache still requires a frozen install. Only successful main builds seed Rust dependencies. The cache separates runner labels, architecture, lockfile and compiler environment. Cargo uses `target/ci-cargo` so reports and packaged archives stay outside the cache. The cache action prunes workspace crates. Every host builds its own addon and packages, then reuses them within the job. Splitting packaged consumers into separate jobs would add archive transfer and another queue. See [PR feedback timing](testing.md#pr-feedback-timing) for measurements and cache verification.
+
 
 To verify branch protection, run `gh api repos/{owner}/{repo}/rules/branches/main --jq '.[] | select(.type == "required_status_checks") | .parameters.required_status_checks'` from the repository. Confirm that GitHub Actions supplies the required `PR checks` context before renaming the gate or changing the ruleset.
 

@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, statSync } from "node:fs";
 import { arch, platform } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -37,7 +37,7 @@ if (os === "darwin") {
   throw new Error(`Unsupported platform: ${os}-${cpu}`);
 }
 
-const srcPath = join(rootDir, "target", profile, srcName);
+const srcPath = resolve(rootDir, process.env.CARGO_TARGET_DIR || "target", profile, srcName);
 if (!existsSync(srcPath)) {
   throw new Error(`Expected native build artifact not found: ${srcPath}`);
 }
