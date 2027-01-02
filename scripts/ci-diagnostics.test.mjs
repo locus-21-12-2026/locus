@@ -61,3 +61,14 @@ test("failed jobs retain only reviewed fields and synthetic PNG pixels", t => {
   assert.deepEqual(result.unavailable, [20, 22, 26].map(n => "consumer-node" + n + "-report.json"));
   assert.deepEqual(collect("success").files, ["summary.json"]);
 });
+
+test("early failure retains runtime metadata even without reports or valid screenshots", t => {
+  const { put, collect } = fixture(t);
+  put("studio-browser/sessions-0.png", secret);
+  const result = collect("failure");
+  assert.deepEqual(result.files, ["summary.json"]);
+  assert.equal(result.collectorNode, process.version);
+  assert.equal(result.status, "failure");
+  assert.deepEqual(result.reports, {});
+  assert.ok(result.unavailable.includes("qualification.json"));
+});

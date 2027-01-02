@@ -9,7 +9,8 @@ import { limitsFor } from "./stress/policy.mjs";
 const { GITHUB_SHA: commit, GITHUB_RUN_ID: run, GITHUB_RUN_ATTEMPT: attempt, HOST_STATUS: status } = process.env;
 const directory = mkdtempSync(join(process.env.RUNNER_TEMP, "diagnostics-"));
 const target = process.platform + "-" + process.arch;
-const summary = { commit, run, attempt, status, target: host ?? target, reports: {}, unavailable: [] };
+const summary = { commit, run, attempt, status, target: host ?? target, collectorNode: process.version,
+  reports: {}, unavailable: [] };
 const version = value => typeof value === "string" && /^v?\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(value);
 const number = value => Number.isFinite(value) ? value : undefined;
 
@@ -61,7 +62,8 @@ report("stress-release.json", data => {
   const { node, target: platform, profile } = data.settings;
   if (!version(node) || platform !== target || profile !== "release") throw new Error();
   const keys = [...Object.keys(limitsFor(target)), "samples", "opsPerSecond"];
-  return { node, passed: data.passed === true, deferrals: number(data.deferrals),
+  return { node, profile, seed: number(data.settings.seed), rounds: number(data.settings.rounds),
+    passed: data.passed === true, deferrals: number(data.deferrals),
     metrics: Object.fromEntries(keys.map(key => [key, number(data.metrics?.[key])])) };
 });
 
