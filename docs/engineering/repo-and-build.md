@@ -117,10 +117,10 @@ For a published version, run `npm install @locus/sdk --include=optional` or `pnp
 
 - `@locus/core-darwin-arm64` (Apple Silicon)
 - `@locus/core-darwin-x64` (Intel Mac)
-- `@locus/core-linux-x64-gnu` (Linux glibc)
+- `@locus/core-linux-x64-gnu` (Linux x64, glibc)
 - `@locus/core-win32-x64-msvc` (Windows x64)
 
-If the first call throws `NATIVE_LOAD_ERROR`, check the package named in the message and inspect `error.cause`. For a missing package, remove optional dependency exclusions, check registry access for the `@locus` scope and reinstall with optional packages enabled. If the lockfile lacks the target, regenerate it with optional packages enabled and review the diff. For a failed binary load, reinstall on the destination OS and Node architecture instead of copying `node_modules`. Linux ARM64 and musl are unsupported.
+If the first call throws `NATIVE_LOAD_ERROR`, check the package named in the message and inspect `error.cause`. For a missing package, remove optional dependency exclusions, check registry access for the `@locus` scope and reinstall with optional packages enabled. If the lockfile lacks the target, regenerate it with optional packages enabled and review the diff. For a failed binary load, reinstall on the destination OS and Node architecture instead of copying `node_modules`. Windows ARM64, Linux ARM64 and Linux with musl are unsupported.
 
 ### Local Linux checks with OrbStack
 
@@ -134,7 +134,7 @@ If a separate local report is requested, run `pnpm test:linux --pr 123` with the
 
 ### Continuous integration
 
-[Source checks](../../.github/workflows/checks.yml) run on pull requests and pushes to main. GitHub-hosted macOS ARM64, macOS Intel x64, Windows x64 and Linux x64 run the full suite on Node 24 and test the packaged SDK on Node 20, 22 and 26. The Intel job uses `macos-26-intel` and verifies that Node reports `darwin-x64`. Linux also verifies the minimum Rust toolchain. The PR checks gate requires all four host jobs.
+[Source checks](../../.github/workflows/checks.yml) run on pull requests and pushes to main. GitHub-hosted macOS ARM64, macOS Intel x64, Windows x64 and Linux x64 run the full suite on Node 24 and test the packaged SDK on Node 20, 22 and 26. Each host also tests the [packaged Electron app](testing.md#packaged-electron-app) on Electron 43, 44 and 45. The Intel job uses `macos-26-intel` and verifies that Node reports `darwin-x64`. Linux also verifies the minimum Rust toolchain. The PR checks gate requires all four host jobs.
 
 On Intel macOS CI, the Studio browser suite runs with the Chromium headless shell pinned by Playwright. The system Chrome download stalled on that runner. To reproduce, run `pnpm --filter @locus/studio exec playwright-core install --only-shell chromium` after installing dependencies, then `pnpm build` and `STUDIO_HEADLESS_SHELL=true pnpm --filter @locus/studio test:browser`. Storybook continues to use system Chrome.
 
@@ -313,4 +313,4 @@ Each release consumer uploads `target/consumer-report.json` with the commit, tar
 ## Implementation Notes & Open Details
 
 - **Pinned cipher & vector link (Milestone 1):** `rusqlite = { version = "0.32", features = ["bundled-sqlcipher-vendored-openssl"] }` + `sqlite-vec = "0.1"` verified statically on macOS arm64 (`4.33 MB` stripped `.node` addon). Cross-platform CI verification for Linux/Windows remains.
-- `[OPEN]` **Electron ASAR unpacking note:** Document `asarUnpack` requirement for native `.node` addons in `@locus/sdk` docs once tested with an Electron sample app.
+- **Electron:** See [packaged app testing](testing.md#packaged-electron-app) for the native addon layout and runtime prerequisites.

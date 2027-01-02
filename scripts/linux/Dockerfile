@@ -3,7 +3,7 @@ FROM node:22-bookworm-slim AS node22
 FROM node:26-bookworm-slim AS node26
 FROM node:24-bookworm-slim AS node24
 FROM rust:1.91.1-bookworm
-RUN apt-get update && apt-get install -y --no-install-recommends chromium fonts-liberation jq \
+RUN apt-get update && apt-get install -y --no-install-recommends chromium fonts-liberation jq xvfb xauth \
     && mkdir -p /opt/google/chrome && ln -s /usr/bin/chromium /opt/google/chrome/chrome \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=node24 /usr/local/ /usr/local/

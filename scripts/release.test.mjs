@@ -251,8 +251,10 @@ test("a missing mapping check, failed test or stale producer blocks promotion", 
   assert.throws(() => verifyProducer(report, "candidate", []), /producer archives/);
   verifyProducer(report, "candidate", artifacts);
   assert.throws(() => verifyProducer(report, "other", artifacts));
-  const missing = steps.filter(s => s.command !== "check:coverage");
-  assert.throws(() => verifyProducer({ ...report, steps: missing }, "candidate", artifacts), /Incomplete qualification/);
+  for (const command of ["check:coverage", "test:electron"]) {
+    const incomplete = steps.filter(s => s.command !== command);
+    assert.throws(() => verifyProducer({ ...report, steps: incomplete }, "candidate", artifacts), /Incomplete qualification/);
+  }
   steps.find(s => s.command === "test:sdk").status = "failed";
   assert.throws(() => verifyProducer(report, "candidate", artifacts), /test:sdk/);
 });

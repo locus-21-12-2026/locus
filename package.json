@@ -22,6 +22,7 @@
     "test:langchain": "pnpm pack:release && node scripts/release/consumer.mjs --langchain-only",
     "test:agents": "pnpm pack:release && node scripts/release/consumer.mjs --agents-only",
     "test:consumer": "node scripts/release/consumer.mjs --host-only",
+    "test:electron": "node scripts/release/electron.mjs",
     "check:docs": "node scripts/check-docs.mjs",
     "check:size": "node scripts/check-native-size.mjs",
     "test:scripts": "node --test scripts/*.test.mjs",
@@ -31,5 +32,11 @@
     "test:local-model": "node scripts/local-model/run.mjs",
     "test:stress": "node scripts/stress/run.mjs",
     "test": "pnpm test:scripts && pnpm test:rust && pnpm test:sdk"
+  },
+  "devDependencies": {
+    "@electron/asar": "4.3.4",
+    "electron": "45.8.3",
+    "electron43": "npm:electron@43.10.1",
+    "electron44": "npm:electron@44.13.4"
   }
 }
