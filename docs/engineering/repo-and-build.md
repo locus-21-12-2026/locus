@@ -158,7 +158,7 @@ On Intel macOS CI, the Studio browser suite runs with the Chromium headless shel
 
 The [dependency scan](../../.github/workflows/advisories.yml) sends the names, ecosystems and versions of all registry entries in both lockfiles to the [OSV batch API](https://google.github.io/osv.dev/post-v1-querybatch/). This includes transitive, optional, development and platform-specific packages. Run `node scripts/check-advisories.mjs` from the installed workspace with Node 24 and Python 3.11+ on PATH as `python3`. Run `node --test scripts/check-advisories.test.mjs` for offline fixtures.
 
-**Every matching advisory blocks, including low and unrated findings.** A known affected lodash version accompanies each batch as a positive control. A failed request, missing control, incomplete page or invalid response also blocks. Retry the job after service recovery. Exceptions cannot waive service failures.
+**Every matching advisory blocks, including low and unrated findings.** Each batch includes known affected versions of the npm package `lodash` and the Rust crate `time` as positive controls. A failed request, missing control, incomplete page or invalid response also blocks. Retry the job after service recovery. Exceptions cannot waive service failures.
 
 The PR author owns new findings. The release maintainer checks scheduled failures, assigns Rust findings to core maintainers and npm findings to the affected workspace maintainer, and verifies the fix with another scan. Follow [security reporting](../../SECURITY.md) for sensitive details.
 

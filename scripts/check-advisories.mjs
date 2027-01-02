@@ -4,7 +4,10 @@ import { pathToFileURL } from "node:url";
 import { parse } from "yaml";
 
 const query = (ecosystem, name, version) => ({ package: { ecosystem, name }, version });
-const control = query("npm", "lodash", "4.17.20");
+const controls = [
+  { query: query("npm", "lodash", "4.17.20"), id: "GHSA-29mw-wpgm-hmr9" },
+  { query: query("crates.io", "time", "0.1.43"), id: "RUSTSEC-2020-0071" },
+];
 const read = path => readFileSync(path, "utf8");
 
 export function lockedPackages(cargo, pnpm) {
@@ -28,7 +31,7 @@ export function lockedPackages(cargo, pnpm) {
 export async function scan(packages, request = fetch) {
   const findings = [];
   for (let start = 0; start < packages.length; start += 500) {
-    const queries = [control, ...packages.slice(start, start + 500)];
+    const queries = [...controls.map(control => control.query), ...packages.slice(start, start + 500)];
     const response = await request("https://api.osv.dev/v1/querybatch", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ queries }), signal: AbortSignal.timeout(60000),
@@ -36,7 +39,7 @@ export async function scan(packages, request = fetch) {
     if (!response.ok) throw new Error("OSV unavailable: HTTP " + response.status);
     const { results } = await response.json();
     if (!Array.isArray(results) || results.length !== queries.length ||
-        !results[0]?.vulns?.some(v => v.id === "GHSA-29mw-wpgm-hmr9")) {
+        controls.some(({ id }, i) => !results[i]?.vulns?.some(v => v.id === id))) {
       throw new Error("Incomplete OSV response or missing control advisory");
     }
     for (const [i, result] of results.entries()) {
@@ -48,7 +51,7 @@ export async function scan(packages, request = fetch) {
       }
       for (const { id } of result.vulns ?? []) {
         if (typeof id !== "string" || !/^[\w.-]+$/.test(id)) throw new Error("Invalid advisory ID");
-        if (i) findings.push({ ...queries[i].package, version: queries[i].version, id });
+        if (i >= controls.length) findings.push({ ...queries[i].package, version: queries[i].version, id });
       }
     }
   }
