@@ -8,16 +8,33 @@ import { dirname, isAbsolute, join, relative } from "node:path";
 import { consumerEnvironment } from "./consumer-env.mjs";
 import { artifacts, host } from "./packages.mjs";
 
+const report = {
+  commit: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
+  target: host, node: process.version, results: [],
+};
 assert.ok(host, "Unsupported Electron host");
 const require = createRequire(import.meta.url);
 const installOnly = process.argv[2] === "--install-only";
 for (const name of ["electron43", "electron44", "electron"]) {
   const version = require(name + "/package.json").version;
   console.log("Preparing Electron", version, host);
+  if (!installOnly) {
+    report.results.push({ version });
+    record("prepare");
+  }
   const dist = join(dirname(require.resolve(name + "/package.json")), "dist");
   const executable = relative(dist, require(name));
   assert.ok(!isAbsolute(executable) && !executable.startsWith(".."), "Use the pinned Electron distribution");
-  if (!installOnly) await exercise(dist, executable, version);
+  if (!installOnly) {
+    await exercise(dist, executable, version);
+    record("complete");
+  }
+}
+
+function record(phase) {
+  report.results.at(-1).phase = phase;
+  mkdirSync("target", { recursive: true });
+  writeFileSync("target/electron.json", JSON.stringify(report));
 }
 
 async function exercise(dist, executable, version) {
@@ -59,6 +76,7 @@ async function exercise(dist, executable, version) {
     const { env } = consumerEnvironment(root, true);
     const linux = process.platform === "linux";
     for (const phase of ["write", "reopen"]) {
+      record(phase);
       const args = [`--user-data-dir=${profile}`, "--disable-gpu"];
       if (linux) args.unshift("-a", exe, "--no-sandbox");
       execFileSync(linux ? "xvfb-run" : exe, args, {

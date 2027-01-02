@@ -50,6 +50,12 @@ On GitHub-hosted Macs, the Node 24 suite temporarily selects a disposable Keycha
 
 Inspect `target/qualification.json` for host stages and `target/consumer-report.json` for packaged checks. Match the commit and runtime before reporting results. Record skipped or blocked checks separately. Live model experiments require explicit opt-in and stay outside the release gate.
 
+## CI diagnostics
+
+Download the desktop job’s `diagnostics-<sha>-<runner>-<attempt>` artifact from Source checks within seven days. Match the tested SHA (the merge commit for a pull request), target and run attempt in `summary.json`. Reproduce the first failed host command with pnpm on the recorded Node version. For packaged consumers, compare archive integrity values across runtimes. An Electron phase other than `complete` shows where that version stopped.
+
+Collection runs after a failed platform step too. Missing, malformed or mismatched inputs appear under `unavailable`. A setup failure can leave only job metadata. Check the job log for the original error. These summaries omit free-form errors, local paths, environment data and raw traces. Only failed jobs include masked synthetic browser captures and known story differences. Never upload the whole target directory. Diagnostic summaries cannot replace the full reports required for release qualification.
+
 ## Packaged Electron app
 
 Use Node 24 for the test runner. On Linux install Xvfb, xauth and the desktop libraries needed by Chromium. Run `pnpm pack:release && pnpm test:electron`. The first run downloads Electron 43, 44 and 45 at the versions pinned in [package.json](../../package.json). Run `node scripts/release/electron.mjs --install-only` ahead of time for offline testing.
