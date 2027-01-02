@@ -13,13 +13,14 @@ const runners = Object.keys(hosts);
 const outputs = Object.fromEntries(runners.map(name => [name, "success"]));
 
 test("every desktop job must succeed even when the aggregate reports success", () => {
-  verifyHosts({ result: "success", outputs });
+  verifyHosts({ result: "success", outputs }, "success");
   for (const result of [undefined, "skipped", "cancelled", "failure"]) {
-    assert.throws(() => verifyHosts({ result, outputs }), /host matrix/);
+    assert.throws(() => verifyHosts({ result, outputs }, "success"), /host matrix/);
+    assert.throws(() => verifyHosts({ result: "success", outputs }, result), /early diagnostics/);
     for (const runner of runners) {
       const changed = { ...outputs, [runner]: result };
       if (!result) delete changed[runner];
-      assert.throws(() => verifyHosts({ result: "success", outputs: changed }), new RegExp(runner));
+      assert.throws(() => verifyHosts({ result: "success", outputs: changed }, "success"), new RegExp(runner));
     }
   }
 });
@@ -46,11 +47,11 @@ test("PRs and main require the complete desktop matrix independently of advisory
   reduced.strategy.matrix.os.pop();
   assert.throws(() => checkMatrix(reduced), /Required desktop runners/);
   assert.equal(gate.name, "PR checks");
-  assert.equal(gate.needs, "host");
+  assert.deepEqual(gate.needs, ["host", "quick"]);
   assert.equal(gate.if, "always()");
   assert.ok(!gate["continue-on-error"]);
   assert.deepEqual(gate.steps.at(-1), {
-    run: "node scripts/check-matrix.mjs", env: { HOST_RESULTS: "${{ toJSON(needs.host) }}" },
+    run: "node scripts/check-matrix.mjs", env: { QUICK_RESULT: "${{ needs.quick.result }}", HOST_RESULTS: "${{ toJSON(needs.host) }}" },
   });
   for (const job of ["ios", "ios-simulator"]) {
     assert.equal(workflow.jobs[job]["continue-on-error"], true);
@@ -88,4 +89,32 @@ test("composite actions require full, compatibility and Linux-only suites", () =
   checkActions(platform, compatibility);
   assert.throws(() => checkActions(platform, compatibility.slice(2)), assert.AssertionError);
   assert.throws(() => checkActions(platform.filter(step => !step.run?.includes("test:visual")), compatibility), /visual/);
+});
+
+test("only superseded revisions of the same PR share cancellation", () => {
+  assert.deepEqual(workflow.concurrency, {
+    group: "source-checks-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}",
+    "cancel-in-progress": "${{ github.event_name == 'pull_request' }}",
+  });
+  const { quick, host } = workflow.jobs;
+  for (const job of [quick, host]) {
+    assert.equal(job.needs, undefined);
+    assert.equal(job.if, undefined);
+    assert.ok(!job["continue-on-error"]);
+  }
+  assert.deepEqual(quick.steps.filter(step => step.run).map(step => step.run),
+    ["node scripts/check-docs.mjs", "node --test scripts/test-discovery.test.mjs"]);
+});
+
+test("only main seeds isolated Rust dependencies, outside qualification reports", () => {
+  const cache = platform.find(step => step.uses?.startsWith("Swatinem/rust-cache@"));
+  assert.match(cache.uses, /@[a-f0-9]{40}$/);
+  assert.equal(workflow.jobs.host.env.CARGO_TARGET_DIR, "${{ github.workspace }}/target/ci-cargo");
+  assert.deepEqual(cache.with, {
+    workspaces: ". -> target/ci-cargo",
+    "prefix-key": "locus-v1-${{ inputs.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}",
+    "cache-bin": false,
+    "cache-workspace-crates": false,
+    "save-if": "${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}",
+  });
 });

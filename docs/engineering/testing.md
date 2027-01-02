@@ -63,3 +63,31 @@ Use Node 24 for the test runner. On Linux install Xvfb, xauth and the desktop li
 The [runner](../../scripts/release/electron.mjs) builds an unsigned app from the SDK and host addon tarballs. It launches the app twice per Electron version with a separate disposable profile for each version. The first process writes a memory to a SQLCipher vault. The second rejects a wrong key and reads the same record with the original key. Linux uses Xvfb and disables the Chromium sandbox only for this windowless fixture. The host suite requires both launches on PRs and the release producer requires the same check before promotion.
 
 For your app, keep `@locus/sdk` and its platform-specific optional dependency in the packaged dependencies. Import the SDK from the main process. With electron-builder, set `"asarUnpack": ["**/*.node"]` so the binary ships under `app.asar.unpacked`. Store the vault in a writable location such as `app.getPath("userData")`. The fixture's temporary key file is for testing only.
+
+## PR feedback timing
+
+Use an authenticated GitHub CLI from the repository root. List Source checks runs and review each PR's changed files and workflow revision. Group consecutive runs with the same required hosts, suites and runtimes. Prefix documentation-only IDs with `docs:`. Pass all IDs from each window, including unsuccessful runs, to a separate invocation.
+
+```sh
+gh run list --workflow checks.yml --event pull_request --limit 100 --json databaseId,headSha,conclusion,url
+node scripts/pr-timing.mjs 53279720384 53279941689 53287124286 53287130306 53287133333 53287919948
+```
+
+Compare at least 20 successful first attempts on code PRs per window. Keep docs, failures, cancellations, pending runs and retry attempts separate in the published rows. The script checks host names against the current checkout. Use the matching revision for each matrix and restart sampling after adding a platform, including each ARM64 target.
+
+Measure seconds from run creation to **PR checks** completion, including queues. Use the median and nearest-rank p90. Parallel queues start at creation and the gate queue starts when its last prerequisite finishes. The last prerequisite is the slowest for feedback purposes. Runner minutes sum job wall times including advisory jobs, without billing multipliers. Inspect step durations and the [sanitized reports](#ci-diagnostics) for the slowest host within seven days.
+
+Review the latest 20 successes against 30 minutes median, 45 minutes p90 and five minutes to Early diagnostics. These goals never terminate a run. When times rise, compare queue delays, runner images, cache restore and save times, Rust compilation and packaged consumer stages. Compare a cold run with a subsequent PR after a successful main cache save on the same toolchain and lockfile. Check the action log for a cache hit, fresh workspace compilation and successful package integrity checks on every runtime. Bump the cache prefix to invalidate incompatible entries.
+
+### Initial sample
+
+The [first successful run with desktop diagnostics](https://github.com/locus-21-12-2026/locus/actions/runs/53279941689) took 30m21s including a 3s Windows queue and 2s gate queue. Total runner time was 87.63 minutes. With one success, median and p90 both equal 30m21s. The sample cannot establish a trend. The preceding matrix lacked the same diagnostic stages. Two attempts [failed during rollout](https://github.com/locus-21-12-2026/locus/actions/runs/53279720384) or [on a dependency PR](https://github.com/locus-21-12-2026/locus/actions/runs/53287124286). Three runs were pending at collection. There were no cancellations, retries or docs-only runs in that window.
+
+| Node 24 host with packaged Node 20, 22 and 26 and Electron 43–45 | Queue | Platform action | Whole job |
+| --- | ---: | ---: | ---: |
+| Windows x64 | 3s | 29m56s | 30m14s |
+| Intel macOS | 3s | 27m27s | 27m47s |
+| ARM64 macOS | 142s | 12m03s | 12m16s |
+| Linux x64 | 3s | 12m30s | 12m39s |
+
+The [Windows job](https://github.com/locus-21-12-2026/locus/actions/runs/53279941689/job/165000093353) spent 10m11s on the Rust test build and 10m09s on release compilation. The final three packaged runtimes took about five more minutes. Hosted warm-cache results and the second window remain outstanding.
