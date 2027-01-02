@@ -18,6 +18,12 @@ Install the [local toolchain](repo-and-build.md#local-toolchain-prerequisites) a
 | Check Studio layout and accessibility | `pnpm --filter @locus/studio test:stories` | Required [Storybook checks](local-studio-and-cli.md#local-component-tests). |
 | Compare Studio pixels | `pnpm --filter @locus/studio test:visual` | Required on Linux CI. Use Bash and Docker with Linux AMD64 support and review differences before updating baselines. |
 
+### Parallel host checks
+
+`pnpm test:all` runs documentation, coverage and script checks together. After building and checking the addon size, it runs SDK, CLI and Studio unit tests together. Each group finishes and records all outcomes before the next stage starts. The report retains the [required command order](../../scripts/release/required.mjs). Concurrent durations overlap, so use job wall time for comparisons. Stress tests and the primary Keychain check run alone.
+
+After the Node 24 consumer passes, CI runs Node 20, 22 and 26 consumers concurrently on that same host. Each uses its own executable, temporary registry, install directories and report. All three verify the primary commit, target and package hashes. To reproduce after `pnpm test:all` on Node 24, set `LOCUS_NODE_20`, `LOCUS_NODE_22` and `LOCUS_NODE_26` to absolute Node executable paths with the corresponding npm alongside each, then run `node scripts/release/parallel.mjs`. Inspect `target/consumer-node<major>-report.json` for each result.
+
 ## Where to add a regression
 
 | Behavior | Test location | Focused command |

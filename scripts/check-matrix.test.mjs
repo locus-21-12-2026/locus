@@ -72,8 +72,13 @@ function checkActions(steps, runtimes) {
   assert.equal(steps.at(-1).uses, "./.github/actions/package-runtimes");
   assert.equal(steps.at(-1).if, undefined);
   assert.deepEqual(versions(runtimes), packagedNodes);
-  assert.deepEqual(runtimes.filter(step => step.run).map(step => step.run),
-    packagedNodes.map(major => "node scripts/release/consumer.mjs --host-only --runtime=" + major));
+  for (const [index, major] of packagedNodes.entries()) {
+    assert.equal(runtimes[index * 2].with["node-version"], major);
+    const capture = runtimes[index * 2 + 1].run;
+    assert.ok(capture.includes("GITHUB_ENV") && capture.includes("LOCUS_NODE_" + major + "="));
+    assert.match(capture, /process.execPath/);
+  }
+  assert.equal(runtimes.at(-1).run, "node scripts/release/parallel.mjs");
   for (const step of runtimes) assert.equal(step.if, undefined);
   for (const [suite, command] of [["msrv", "bash scripts/check-msrv.sh"],
     ["visual", "pnpm --filter @locus/studio test:visual"]]) {
