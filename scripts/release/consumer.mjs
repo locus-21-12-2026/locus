@@ -11,6 +11,7 @@ import { stageConsumer } from "./stage.mjs";
 import { consumerEnvironment } from "./consumer-env.mjs";
 import { adapters, checks, framework, openaiVersions, inventory, verifyRetrieval } from "./evidence.mjs";
 import { artifacts, host, manifest, sdk, targets } from "./packages.mjs";
+import { fullNode, packagedNodes } from "./required.mjs";
 
 const suites = [
   { id: "agents", label: "scripted agents", trace: "agents", file: "agent" },
@@ -27,7 +28,7 @@ const { checkTypes, compiler } = replayOnly ? {} : await import("../../tests/con
 // Additional host probes retain the primary Node 24 report.
 const runtime = process.argv.find(arg => arg.startsWith("--runtime="))?.slice("--runtime=".length);
 if (runtime !== undefined) {
-  assert.ok(hostOnly && !replayOnly && ["20", "22", "26"].includes(runtime));
+  assert.ok(hostOnly && !replayOnly && packagedNodes.map(String).includes(runtime));
   assert.equal(process.versions.node.split(".")[0], runtime);
 }
 const report = {
@@ -214,7 +215,7 @@ try {
       const primary = JSON.parse(readFileSync("target/consumer-report.json", "utf8"));
       assert.equal(primary.commit, report.commit);
       assert.equal(primary.target, host);
-      assert.match(primary.node, /^v24\./);
+      assert.ok(primary.node.startsWith("v" + fullNode + "."));
       assert.deepEqual(primary.artifacts, report.artifacts);
     }
   });

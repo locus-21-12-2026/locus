@@ -3,7 +3,7 @@ import { verifyAgent } from "../../tests/agents/contract.mjs";
 import { quality, queries, rankings, version } from "../../tests/consumer/retrieval-labels.mjs";
 import assert from "node:assert/strict";
 import { behaviorName, behaviors } from "./behaviors.mjs";
-import { required } from "./required.mjs";
+import { required, packagedNodes } from "./required.mjs";
 import { sdk, targets } from "./packages.mjs";
 
 export const framework = JSON.parse(readFileSync(new URL("../../examples/langchain/package.json", import.meta.url))).devDependencies;
@@ -42,7 +42,7 @@ export function verifyProducer(report, commit, artifacts) {
 // A successful job for another commit, archive or runtime cannot qualify this release.
 export function verifyMatrix(reports, commit, artifacts) {
   assert.ok(commit, "Missing release commit");
-  const pending = new Set(targets.flatMap(target => [20, 22, 26].map(node => target + "/" + node)));
+  const pending = new Set(targets.flatMap(target => packagedNodes.map(node => target + "/" + node)));
   for (const report of reports) {
     assert.equal(report.scope, "matrix");
     assert.equal(report.model, "fixture-v1", "Expected offline fixtures");

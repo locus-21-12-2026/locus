@@ -3,8 +3,9 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { hosts } from "./required.mjs";
 
-export const targets = ["darwin-arm64", "darwin-x64", "linux-x64-gnu", "win32-x64-msvc"];
+export const targets = Object.values(hosts).map(host => host.target);
 export const sdk = JSON.parse(readFileSync(new URL("../../packages/sdk/package.json", import.meta.url)));
 export const host = targets.find(target => target.startsWith(`${process.platform}-${process.arch}`));
 export const out = "target/npm";

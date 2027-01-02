@@ -37,6 +37,7 @@
     "@electron/asar": "4.3.4",
     "electron": "45.8.3",
     "electron43": "npm:electron@43.10.1",
-    "electron44": "npm:electron@44.13.4"
+    "electron44": "npm:electron@44.13.4",
+    "yaml": "2.9.1"
   }
 }
