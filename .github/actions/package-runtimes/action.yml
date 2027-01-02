@@ -6,18 +6,21 @@ runs:
     - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
       with:
         node-version: 20
-    - name: Packaged SDK on Node 20
+    - name: Record Node 20 executable
       shell: bash
-      run: node scripts/release/consumer.mjs --host-only --runtime=20
+      run: node -e 'require("node:fs").appendFileSync(process.env.GITHUB_ENV, "LOCUS_NODE_20=" + process.execPath + "\n")'
     - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
       with:
         node-version: 22
-    - name: Packaged SDK on Node 22
+    - name: Record Node 22 executable
       shell: bash
-      run: node scripts/release/consumer.mjs --host-only --runtime=22
+      run: node -e 'require("node:fs").appendFileSync(process.env.GITHUB_ENV, "LOCUS_NODE_22=" + process.execPath + "\n")'
     - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
       with:
         node-version: 26
-    - name: Packaged SDK on Node 26
+    - name: Record Node 26 executable
       shell: bash
-      run: node scripts/release/consumer.mjs --host-only --runtime=26
+      run: node -e 'require("node:fs").appendFileSync(process.env.GITHUB_ENV, "LOCUS_NODE_26=" + process.execPath + "\n")'
+    - name: Test packaged SDK on all compatibility runtimes in parallel
+      shell: bash
+      run: node scripts/release/parallel.mjs

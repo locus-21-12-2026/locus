@@ -28,6 +28,14 @@ runs:
         '
     - shell: bash
       run: rustup default stable
+    - name: Restore Rust dependencies
+      uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      with:
+        workspaces: ". -> target/ci-cargo"
+        prefix-key: locus-v1-${{ inputs.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
+        cache-bin: false
+        cache-workspace-crates: false
+        save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     - name: Check minimum Rust version
       if: runner.os == 'Linux'
       shell: bash

@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { hosts, required } from "./required.mjs";
+import { parallel, run } from "./parallel.mjs";
+import { batches, hosts } from "./required.mjs";
 import { host, sdk } from "./packages.mjs";
 
 // Required jobs use only seeded or scripted consumers. No inherited provider
@@ -10,22 +11,24 @@ const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
 // Qualification never writes new visual baselines.
 delete env.STUDIO_PIXELS;
 const platform = Object.values(hosts).find(entry => entry.target === host);
+const groups = batches.map(batch => batch.map(command => ({ command, status: "skipped" })));
 const report = {
   version: sdk.version, commit: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
   node: process.version, target: process.platform + "-" + process.arch,
-  steps: required.map(command => ({ command, status: "skipped" })),
+  steps: groups.flat(),
 };
 mkdirSync("target", { recursive: true });
-for (const step of report.steps) {
+for (const group of groups) await parallel(group, qualify);
+
+async function qualify(step) {
   const start = performance.now();
-  step.status = "failed";
   try {
     const keychain = step.command === "test:consumer" && platform?.keychain &&
       env.GITHUB_ACTIONS === "true";
     if (keychain) {
-      execFileSync("bash", ["scripts/release/keychain.sh"], { env, stdio: "inherit" });
+      await run("bash", ["scripts/release/keychain.sh"], env);
     } else {
-      execFileSync("pnpm", step.command.split(" "), { env, stdio: "inherit", shell: process.platform === "win32" });
+      await run("pnpm", step.command.split(" "), env);
     }
     if (step.command === "build") {
       execFileSync(process.execPath, ["scripts/release/pack.mjs"], { env, stdio: "inherit" });
@@ -40,6 +43,9 @@ for (const step of report.steps) {
       report.artifacts = consumer.artifacts;
     }
     step.status = "passed";
+  } catch (error) {
+    step.status = "failed";
+    throw error;
   } finally {
     step.ms = Math.round(performance.now() - start);
     writeFileSync("target/qualification.json", JSON.stringify(report, null, 2) + "\n");
