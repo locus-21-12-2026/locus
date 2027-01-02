@@ -19,12 +19,12 @@ runs:
       env:
         EXPECTED: ${{ inputs.os }}
       run: |
-        node -e '
-          const expected = {
-            "windows-latest": "win32-x64", "macos-latest": "darwin-arm64",
-            "macos-26-intel": "darwin-x64", "ubuntu-latest": "linux-x64"
-          };
-          require("node:assert/strict").equal(process.platform + "-" + process.arch, expected[process.env.EXPECTED]);
+        node --input-type=module -e '
+          import { hosts, fullNode } from "./scripts/release/required.mjs";
+          import assert from "node:assert/strict";
+          const { target } = hosts[process.env.EXPECTED];
+          assert.equal(process.platform + "-" + process.arch, target.split("-").slice(0, 2).join("-"));
+          assert.equal(Number(process.versions.node.split(".")[0]), fullNode);
         '
     - shell: bash
       run: rustup default stable

@@ -134,7 +134,18 @@ If a separate local report is requested, run `pnpm test:linux --pr 123` with the
 
 ### Continuous integration
 
-[Source checks](../../.github/workflows/checks.yml) run on pull requests and pushes to main. GitHub-hosted macOS ARM64, macOS Intel x64, Windows x64 and Linux x64 run the full suite on Node 24 and test the packaged SDK on Node 20, 22 and 26. Each host also tests the [packaged Electron app](testing.md#packaged-electron-app) on Electron 43, 44 and 45. The Intel job uses `macos-26-intel` and verifies that Node reports `darwin-x64`. Linux also verifies the minimum Rust toolchain. The PR checks gate requires all four host jobs.
+[Source checks](../../.github/workflows/checks.yml) use the [reviewed hosts, runtimes and suites](../../scripts/release/required.mjs). Update that list and the workflow together. Run `node --test scripts/check-matrix.test.mjs` after installing dependencies to compare the workflow and composite actions with the list.
+
+| When | Responsibility |
+| --- | --- |
+| Pull request to main | Require **PR checks** on the proposed merge. Each desktop runner must report success and the host matrix must succeed. Missing, skipped, cancelled and failed results block the gate. |
+| Push to main | Repeat the same checks on the integrated commit. Investigate failures against that commit before release. |
+| Scheduled | No schedule is configured. Any periodic probes are supplemental and cannot satisfy the PR or release requirements. |
+| Release | [Qualification](../../scripts/release/qualify.mjs) independently checks the Linux producer and native consumer reports for the exact commit and archives across every target and packaged Node version. Source checks do not publish packages. |
+
+Linux x64, Windows x64 and both macOS architectures (ARM64 and Intel x64) run the full suite on Node 24, including the [packaged Electron app](testing.md#packaged-electron-app) on Electron 43, 44 and 45. Each host reuses its archives on Node 20, 22 and 26. Linux also checks minimum Rust and Studio pixels. Both Macs require an isolated Keychain during the Node 24 consumer test. The two advisory iOS jobs report their own outcomes in the run summary and do not delay the desktop gate.
+
+To verify branch protection, run `gh api repos/{owner}/{repo}/rules/branches/main --jq '.[] | select(.type == "required_status_checks") | .parameters.required_status_checks'` from the repository. Confirm that GitHub Actions supplies the required `PR checks` context before renaming the gate or changing the ruleset.
 
 On Intel macOS CI, the Studio browser suite runs with the Chromium headless shell pinned by Playwright. The system Chrome download stalled on that runner. To reproduce, run `pnpm --filter @locus/studio exec playwright-core install --only-shell chromium` after installing dependencies, then `pnpm build` and `STUDIO_HEADLESS_SHELL=true pnpm --filter @locus/studio test:browser`. Storybook continues to use system Chrome.
 

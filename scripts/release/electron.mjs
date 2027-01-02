@@ -7,12 +7,15 @@ import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { consumerEnvironment } from "./consumer-env.mjs";
 import { artifacts, host } from "./packages.mjs";
+import { electronMajors } from "./required.mjs";
 
 assert.ok(host, "Unsupported Electron host");
 const require = createRequire(import.meta.url);
 const installOnly = process.argv[2] === "--install-only";
-for (const name of ["electron43", "electron44", "electron"]) {
+for (const major of electronMajors) {
+  const name = major === electronMajors.at(-1) ? "electron" : "electron" + major;
   const version = require(name + "/package.json").version;
+  assert.equal(Number(version.split(".")[0]), major);
   console.log("Preparing Electron", version, host);
   const dist = join(dirname(require.resolve(name + "/package.json")), "dist");
   const executable = relative(dist, require(name));
