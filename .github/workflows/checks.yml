@@ -28,6 +28,20 @@ jobs:
         uses: ./.github/actions/platform
         with:
           os: ${{ matrix.os }}
+      - name: Collect sanitized host diagnostics
+        if: always()
+        id: diagnostics
+        env:
+          HOST_STATUS: ${{ job.status }}
+        run: node scripts/ci-diagnostics.mjs
+      - name: Retain host diagnostics
+        if: always() && steps.diagnostics.outcome == 'success'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: diagnostics-${{ github.sha }}-${{ matrix.os }}-${{ github.run_attempt }}
+          path: ${{ steps.diagnostics.outputs.directory }}
+          retention-days: 7
+          if-no-files-found: error
   ios:
     name: iOS ARM64 link (advisory)
     runs-on: macos-latest
